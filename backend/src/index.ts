@@ -15,7 +15,18 @@ const app = express();
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(
   cors({
-    origin: [env.frontendUrl, 'http://localhost:5173', 'http://localhost:4173'],
+    origin: (origin, cb) => {
+      if (
+        !origin ||
+        origin === env.frontendUrl ||
+        origin.startsWith('http://localhost:') ||
+        origin.endsWith('.vercel.app')
+      ) {
+        cb(null, true);
+      } else {
+        cb(new Error('Not allowed by CORS'));
+      }
+    },
     credentials: true,
   })
 );
@@ -46,7 +57,7 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
   res.status(400).json({ error: err.message || 'Internal server error' });
 });
 
-if (process.env.NODE_ENV !== 'test') {
+if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
   app.listen(env.port, () => {
     console.log(`Digital Heroes API listening on http://localhost:${env.port}`);
   });

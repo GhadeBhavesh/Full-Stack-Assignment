@@ -38,7 +38,7 @@ app.use((err, _req, res, _next) => {
     console.error('[API Error]', err);
     res.status(400).json({ error: err.message || 'Internal server error' });
 });
-if (process.env.NODE_ENV !== 'test') {
+if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
     app.listen(env.port, () => {
         console.log(`Digital Heroes API listening on http://localhost:${env.port}`);
     });

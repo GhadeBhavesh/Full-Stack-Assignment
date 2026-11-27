@@ -13,7 +13,7 @@ export const env = {
     supabaseStorageBucket: process.env.SUPABASE_STORAGE_BUCKET || 'digital-heroes-assets',
     stripeSecretKey: process.env.STRIPE_SECRET_KEY || '',
     stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
-    printStorageDir: path.resolve(process.cwd(), process.env.PRINT_STORAGE_DIR || './storage'),
+    printStorageDir: path.resolve(process.cwd(), process.env.PRINT_STORAGE_DIR || (process.env.VERCEL ? '/tmp/digital-heroes-storage' : './storage')),
     get isSupabaseConfigured() {
         return Boolean(this.supabaseUrl &&
             this.supabaseServiceRoleKey &&
