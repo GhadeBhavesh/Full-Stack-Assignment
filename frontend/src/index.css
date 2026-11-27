@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  --color-charcoal: #181A1D;
+  --color-charcoal-light: #26292E;
+  --color-paper: #F5F4F0;
+  --color-paper-dark: #EAE8E1;
+  --color-accent: #D95D24;
+  --color-accent-hover: #BF4E1B;
+  --color-forest: #1E3A2F;
+  --color-ink-muted: #5C626B;
+}
+
+@layer base {
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-charcoal);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
