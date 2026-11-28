@@ -94,16 +94,41 @@ export async function generateOrderItemPrintFiles(order, item, product) {
         }
         else {
             // Production placeholder spec block when uploaded file or bare config is used
+            const pad = Math.max(12, Math.min(24, trimWPt * 0.08));
+            const contentW = Math.max(40, trimWPt - pad * 2);
+            const titleSize = Math.max(10, Math.min(18, trimWPt * 0.065));
+            const bodySize = Math.max(7, Math.min(10, trimWPt * 0.038));
+            const headerH = Math.max(14, Math.min(24, trimHPt * 0.1));
+            // Top studio accent bar inside trim area
+            doc.rect(bleedPt, bleedPt, trimWPt, headerH).fill('#181A1D');
+            doc
+                .fillColor('#FFFFFF')
+                .font('Helvetica-Bold')
+                .fontSize(Math.max(6, headerH * 0.42))
+                .text('DIGITAL HEROES · PRODUCTION SPECIFICATION', bleedPt + pad, bleedPt + headerH * 0.3, {
+                width: contentW,
+            });
+            const titleY = bleedPt + headerH + pad * 0.8;
             doc
                 .fillColor('#111315')
                 .font('Helvetica-Bold')
-                .fontSize(16)
-                .text(product.name.toUpperCase(), bleedPt + 20, bleedPt + 24, { width: trimWPt - 40 });
+                .fontSize(titleSize)
+                .text(product.name.toUpperCase(), bleedPt + pad, titleY, {
+                width: contentW,
+                align: 'left',
+            });
+            const titleHeight = doc.heightOfString(product.name.toUpperCase(), {
+                width: contentW,
+            });
+            const metaY = titleY + titleHeight + 8;
             doc
                 .fillColor('#4B5563')
                 .font('Helvetica')
-                .fontSize(10)
-                .text(`Order: ${order.order_number} | Spec: ${trimW}x${trimH}mm | Qty: ${item.quantity}\nMaterial: ${item.configuration.material || 'Standard'} | Finish: ${item.configuration.finish || 'Standard'}`, bleedPt + 20, bleedPt + 50, { width: trimWPt - 40 });
+                .fontSize(bodySize)
+                .text(`Order: ${order.order_number}\nDimensions: ${trimW} × ${trimH} mm (+${bleedMm}mm bleed)\nQuantity: ${item.quantity} units\nMaterial: ${item.configuration.material || 'Standard'}\nFinish: ${item.configuration.finish || 'Standard'}`, bleedPt + pad, metaY, {
+                width: contentW,
+                lineGap: 3,
+            });
         }
         // Draw Trim Crop Marks in bleed margin if bleed > 0
         if (bleedMm > 0) {

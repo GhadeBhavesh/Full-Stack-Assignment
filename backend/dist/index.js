@@ -12,7 +12,17 @@ import adminRoutes from './routes/adminRoutes.js';
 const app = express();
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({
-    origin: [env.frontendUrl, 'http://localhost:5173', 'http://localhost:4173'],
+    origin: (origin, cb) => {
+        if (!origin ||
+            origin === env.frontendUrl ||
+            origin.startsWith('http://localhost:') ||
+            origin.endsWith('.vercel.app')) {
+            cb(null, true);
+        }
+        else {
+            cb(new Error('Not allowed by CORS'));
+        }
+    },
     credentials: true,
 }));
 app.use(express.json({ limit: '15mb' }));

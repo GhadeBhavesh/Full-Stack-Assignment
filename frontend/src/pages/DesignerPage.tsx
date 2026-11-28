@@ -139,16 +139,20 @@ export function DesignerPage() {
     });
     fabricRef.current = canvas;
 
-    // Seed initial sample text
+    // Seed initial centered sample text inside the printable safe zone
     const title = new fabric.IText('DIGITAL HEROES', {
-      left: safePx + 24,
-      top: safePx + 24,
+      left: canvasW / 2,
+      top: canvasH / 2,
+      originX: 'center',
+      originY: 'center',
+      textAlign: 'center',
       fontFamily: 'Space Grotesk',
-      fontSize: 32,
+      fontSize: Math.min(32, Math.max(16, Math.round(canvasW * 0.06))),
       fontWeight: 'bold',
       fill: '#181A1D',
     });
     canvas.add(title);
+    canvas.setActiveObject(title);
     pushHistory(canvas);
     syncLayersAndValidate(canvas);
 
@@ -193,8 +197,11 @@ export function DesignerPage() {
     const canvas = fabricRef.current;
     if (!canvas) return;
     const text = new fabric.IText('Edit Text', {
-      left: safePx + 30,
-      top: safePx + 70,
+      left: canvasW / 2,
+      top: canvasH / 2,
+      originX: 'center',
+      originY: 'center',
+      textAlign: 'center',
       fontFamily,
       fontSize: 28,
       fill: '#181A1D',
@@ -208,8 +215,10 @@ export function DesignerPage() {
     const canvas = fabricRef.current;
     if (!canvas) return;
     const rect = new fabric.Rect({
-      left: safePx + 30,
-      top: safePx + 40,
+      left: canvasW / 2,
+      top: canvasH / 2,
+      originX: 'center',
+      originY: 'center',
       width: 110,
       height: 60,
       fill: '#D95D24',
@@ -232,7 +241,12 @@ export function DesignerPage() {
       if (img.width && img.width > maxW) {
         img.scaleToWidth(maxW);
       }
-      img.set({ left: safePx + 20, top: safePx + 20 });
+      img.set({
+        left: canvasW / 2,
+        top: canvasH / 2,
+        originX: 'center',
+        originY: 'center',
+      });
       canvas.add(img);
       canvas.setActiveObject(img);
       pushHistory(canvas);
