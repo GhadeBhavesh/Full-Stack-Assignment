@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, Lock, Mail, ShieldCheck, User } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
