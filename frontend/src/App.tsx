@@ -11,7 +11,7 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { DesignerPage } from './pages/DesignerPage';
 import { CsvMergePage } from './pages/CsvMergePage';
 import { AboutPage, ContactPage, GalleryPage } from './pages/StaticPages';
-import { LoginPage, RegisterPage } from './pages/AuthPages';
+import { AdminLoginPage, LoginPage, RegisterPage } from './pages/AuthPages';
 import { CartPage, CheckoutPage } from './pages/CartCheckoutPage';
 import { CustomerDashboardPage } from './pages/CustomerDashboardPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
@@ -55,6 +55,7 @@ export function App() {
                   <Route path="/cart" element={<CartPage />} />
                   <Route path="/checkout" element={<CheckoutPage />} />
                   <Route path="/login" element={<LoginPage />} />
+                  <Route path="/admin/login" element={<AdminLoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
                   <Route path="/dashboard" element={<CustomerDashboardPage />} />
                   <Route path="/admin" element={<AdminDashboardPage />} />

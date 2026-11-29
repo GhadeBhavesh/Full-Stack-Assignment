@@ -90,7 +90,7 @@ export function AdminDashboardPage() {
   });
 
   if (loading) return <div className="py-20 text-center font-mono text-sm">Loading console...</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/admin/login" replace />;
   if (!isAdmin) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
