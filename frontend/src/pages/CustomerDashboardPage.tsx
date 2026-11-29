@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate } from 'react-router-dom';
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link, Navigate } from "react-router-dom";
 import {
   CheckCircle2,
   Download,
@@ -9,39 +9,46 @@ import {
   Palette,
   RefreshCw,
   User,
-} from 'lucide-react';
-import { api } from '../services/api';
-import { useAuth } from '../hooks/useAuth';
-import { Order, Proof, SavedDesign } from '../types';
+} from "lucide-react";
+import { api, getAuthToken } from "../services/api";
+import { useAuth } from "../hooks/useAuth";
+import { Order, Proof, SavedDesign } from "../types";
 
 export function CustomerDashboardPage() {
   const { user, loading, refreshProfile } = useAuth();
-  const [tab, setTab] = useState<'orders' | 'proofs' | 'designs' | 'profile'>('orders');
+  const [tab, setTab] = useState<"orders" | "proofs" | "designs" | "profile">(
+    "orders",
+  );
   const [revisionNote, setRevisionNote] = useState<Record<string, string>>({});
-  const [actionMsg, setActionMsg] = useState('');
+  const [actionMsg, setActionMsg] = useState("");
 
   const { data: ordersData, refetch: refetchOrders } = useQuery({
-    queryKey: ['my-orders', user?.id],
-    queryFn: () => api.get<{ orders: Order[] }>('/orders'),
+    queryKey: ["my-orders", user?.id],
+    queryFn: () => api.get<{ orders: Order[] }>("/orders"),
     enabled: Boolean(user),
   });
 
   const { data: proofsData, refetch: refetchProofs } = useQuery({
-    queryKey: ['my-proofs', user?.id],
-    queryFn: () => api.get<{ proofs: Proof[] }>('/proofs'),
+    queryKey: ["my-proofs", user?.id],
+    queryFn: () => api.get<{ proofs: Proof[] }>("/proofs"),
     enabled: Boolean(user),
   });
 
   const { data: designsData, refetch: refetchDesigns } = useQuery({
-    queryKey: ['my-designs', user?.id],
-    queryFn: () => api.get<{ designs: SavedDesign[] }>('/designs'),
+    queryKey: ["my-designs", user?.id],
+    queryFn: () => api.get<{ designs: SavedDesign[] }>("/designs"),
     enabled: Boolean(user),
   });
 
-  const [fullName, setFullName] = useState(user?.full_name || '');
-  const [companyName, setCompanyName] = useState(user?.company_name || '');
+  const [fullName, setFullName] = useState(user?.full_name || "");
+  const [companyName, setCompanyName] = useState(user?.company_name || "");
 
-  if (loading) return <div className="py-20 text-center font-mono text-sm">Loading account...</div>;
+  if (loading)
+    return (
+      <div className="py-20 text-center font-mono text-sm">
+        Loading account...
+      </div>
+    );
   if (!user) return <Navigate to="/login" replace />;
 
   const orders = ordersData?.orders || [];
@@ -50,7 +57,9 @@ export function CustomerDashboardPage() {
 
   const handleReorder = async (orderId: string) => {
     try {
-      const res = await api.post<{ order: Order }>(`/orders/${orderId}/reorder`);
+      const res = await api.post<{ order: Order }>(
+        `/orders/${orderId}/reorder`,
+      );
       setActionMsg(`Reordered successfully as ${res.order.order_number}!`);
       void refetchOrders();
     } catch (err) {
@@ -60,8 +69,10 @@ export function CustomerDashboardPage() {
 
   const handleApproveProof = async (proofId: string) => {
     try {
-      await api.post(`/proofs/${proofId}/approve`, { notes: 'Approved via Customer Portal' });
-      setActionMsg('Proof approved! Your order has moved to PRODUCTION.');
+      await api.post(`/proofs/${proofId}/approve`, {
+        notes: "Approved via Customer Portal",
+      });
+      setActionMsg("Proof approved! Your order has moved to PRODUCTION.");
       void refetchProofs();
       void refetchOrders();
     } catch (err) {
@@ -74,8 +85,8 @@ export function CustomerDashboardPage() {
     if (!reason || reason.trim().length < 3) return;
     try {
       await api.post(`/proofs/${proofId}/revision`, { reason });
-      setActionMsg('Revision request submitted to our pre-press team.');
-      setRevisionNote((prev) => ({ ...prev, [proofId]: '' }));
+      setActionMsg("Revision request submitted to our pre-press team.");
+      setRevisionNote((prev) => ({ ...prev, [proofId]: "" }));
       void refetchProofs();
       void refetchOrders();
     } catch (err) {
@@ -83,33 +94,31 @@ export function CustomerDashboardPage() {
     }
   };
 
-  const downloadInvoice = (order: Order) => {
-    const receipt = {
-      invoice_number: order.order_number,
-      date: order.created_at,
-      customer: order.customer_email,
-      status: order.payment_status,
-      subtotal: order.subtotal,
-      discount: order.discount_amount,
-      tax: order.tax_amount,
-      total: order.total,
-      items: order.items,
-      xero_payload: order.xero_invoice_payload,
-    };
-    const blob = new Blob([JSON.stringify(receipt, null, 2)], { type: 'application/json' });
+  const downloadInvoice = async (order: Order) => {
+    const res = await fetch(`${api.baseUrl}/orders/${order.id}/invoice.pdf`, {
+      headers: { Authorization: `Bearer ${getAuthToken()}` },
+    });
+    if (!res.ok) {
+      setActionMsg("Failed to download invoice PDF.");
+      return;
+    }
+    const blob = await res.blob();
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
-    a.download = `${order.order_number}_invoice.json`;
+    a.download = `${order.order_number}_invoice.pdf`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    await api.put('/auth/me', { full_name: fullName, company_name: companyName });
+    await api.put("/auth/me", {
+      full_name: fullName,
+      company_name: companyName,
+    });
     await refreshProfile();
-    setActionMsg('Profile updated.');
+    setActionMsg("Profile updated.");
   };
 
   return (
@@ -123,24 +132,32 @@ export function CustomerDashboardPage() {
             Welcome back, {user.full_name}
           </h1>
           <p className="mt-1 font-mono text-xs text-[#5C626B]">
-            {user.email} {user.company_name ? `· ${user.company_name}` : ''}
+            {user.email} {user.company_name ? `· ${user.company_name}` : ""}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           {[
-            { id: 'orders', label: 'Orders', icon: Package },
-            { id: 'proofs', label: `Proofs (${proofs.length})`, icon: FileCheck2 },
-            { id: 'designs', label: `Saved Designs (${designs.length})`, icon: Palette },
-            { id: 'profile', label: 'Profile', icon: User },
+            { id: "orders", label: "Orders", icon: Package },
+            {
+              id: "proofs",
+              label: `Proofs (${proofs.length})`,
+              icon: FileCheck2,
+            },
+            {
+              id: "designs",
+              label: `Saved Designs (${designs.length})`,
+              icon: Palette,
+            },
+            { id: "profile", label: "Profile", icon: User },
           ].map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id as typeof tab)}
               className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold transition ${
                 tab === t.id
-                  ? 'bg-[#181A1D] text-white'
-                  : 'border border-[#181A1D]/15 bg-white text-[#181A1D] hover:border-[#181A1D]'
+                  ? "bg-[#181A1D] text-white"
+                  : "border border-[#181A1D]/15 bg-white text-[#181A1D] hover:border-[#181A1D]"
               }`}
             >
               <t.icon className="h-3.5 w-3.5" />
@@ -158,29 +175,39 @@ export function CustomerDashboardPage() {
       )}
 
       {/* ORDERS TAB */}
-      {tab === 'orders' && (
+      {tab === "orders" && (
         <div className="mt-8 space-y-4">
           {orders.length === 0 ? (
             <div className="border border-[#181A1D]/15 bg-white p-10 text-center text-sm text-[#5C626B]">
-              No orders yet. <Link to="/catalogue" className="text-[#D95D24] underline">Start your first print job</Link>.
+              No orders yet.{" "}
+              <Link to="/catalogue" className="text-[#D95D24] underline">
+                Start your first print job
+              </Link>
+              .
             </div>
           ) : (
             orders.map((order) => (
-              <div key={order.id} className="border border-[#181A1D]/15 bg-white p-6">
+              <div
+                key={order.id}
+                className="border border-[#181A1D]/15 bg-white p-6"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#181A1D]/10 pb-4">
                   <div>
                     <div className="font-mono text-base font-bold text-[#181A1D]">
                       {order.order_number}
                     </div>
                     <div className="font-mono text-xs text-[#5C626B]">
-                      {new Date(order.created_at).toLocaleDateString()} · Proof: {order.proof_status.toUpperCase()}
+                      {new Date(order.created_at).toLocaleDateString()} · Proof:{" "}
+                      {order.proof_status.toUpperCase()}
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="bg-[#181A1D] px-3 py-1 font-mono text-xs font-semibold text-white">
                       {order.status}
                     </span>
-                    <span className="font-mono text-lg font-bold">£{order.total.toFixed(2)}</span>
+                    <span className="font-mono text-lg font-bold">
+                      £{order.total.toFixed(2)}
+                    </span>
                     <button
                       onClick={() => downloadInvoice(order)}
                       className="flex items-center gap-1.5 border border-[#181A1D]/20 px-3 py-1.5 text-xs font-semibold hover:bg-[#F5F4F0]"
@@ -197,12 +224,18 @@ export function CustomerDashboardPage() {
                 </div>
                 <div className="mt-4 space-y-2 text-sm">
                   {(order.items || []).map((item) => (
-                    <div key={item.id} className="flex justify-between text-[#5C626B]">
+                    <div
+                      key={item.id}
+                      className="flex justify-between text-[#5C626B]"
+                    >
                       <span>
-                        {item.quantity}× {item.product_name} ({item.configuration.width_mm}×
+                        {item.quantity}× {item.product_name} (
+                        {item.configuration.width_mm}×
                         {item.configuration.height_mm}mm)
                       </span>
-                      <span className="font-mono">£{item.total.toFixed(2)}</span>
+                      <span className="font-mono">
+                        £{item.total.toFixed(2)}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -213,12 +246,15 @@ export function CustomerDashboardPage() {
       )}
 
       {/* PROOFS TAB */}
-      {tab === 'proofs' && (
+      {tab === "proofs" && (
         <div className="mt-8 space-y-6">
           {proofs.map((proof) => {
             const latest = proof.versions[proof.versions.length - 1];
             return (
-              <div key={proof.id} className="grid gap-6 border border-[#181A1D]/15 bg-white p-6 md:grid-cols-12">
+              <div
+                key={proof.id}
+                className="grid gap-6 border border-[#181A1D]/15 bg-white p-6 md:grid-cols-12"
+              >
                 <div className="md:col-span-6">
                   {latest && (
                     <img
@@ -236,29 +272,35 @@ export function CustomerDashboardPage() {
                       </span>
                       <span
                         className={`px-2.5 py-1 font-mono text-xs font-semibold uppercase ${
-                          proof.status === 'approved'
-                            ? 'bg-[#1E3A2F] text-white'
-                            : proof.status === 'revision_requested'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-[#D95D24]/15 text-[#D95D24]'
+                          proof.status === "approved"
+                            ? "bg-[#1E3A2F] text-white"
+                            : proof.status === "revision_requested"
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-[#D95D24]/15 text-[#D95D24]"
                         }`}
                       >
-                        {proof.status.replace('_', ' ')}
+                        {proof.status.replace("_", " ")}
                       </span>
                     </div>
-                    <p className="mt-2 text-sm text-[#5C626B]">{latest?.notes}</p>
+                    <p className="mt-2 text-sm text-[#5C626B]">
+                      {latest?.notes}
+                    </p>
 
                     <div className="mt-4 space-y-1 border-t border-[#181A1D]/10 pt-3 font-mono text-xs text-[#5C626B]">
-                      <div>Versions: {proof.versions.map((v) => v.version_label).join(', ')}</div>
+                      <div>
+                        Versions:{" "}
+                        {proof.versions.map((v) => v.version_label).join(", ")}
+                      </div>
                       {proof.approvals.map((a) => (
                         <div key={a.id} className="text-[#1E3A2F]">
-                          Approved by {a.approved_by_email} on {new Date(a.approved_at).toLocaleString()}
+                          Approved by {a.approved_by_email} on{" "}
+                          {new Date(a.approved_at).toLocaleString()}
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  {proof.status !== 'approved' && (
+                  {proof.status !== "approved" && (
                     <div className="space-y-3 border-t border-[#181A1D]/10 pt-4">
                       <button
                         onClick={() => void handleApproveProof(proof.id)}
@@ -268,9 +310,12 @@ export function CustomerDashboardPage() {
                       </button>
                       <div className="flex gap-2">
                         <input
-                          value={revisionNote[proof.id] || ''}
+                          value={revisionNote[proof.id] || ""}
                           onChange={(e) =>
-                            setRevisionNote((prev) => ({ ...prev, [proof.id]: e.target.value }))
+                            setRevisionNote((prev) => ({
+                              ...prev,
+                              [proof.id]: e.target.value,
+                            }))
                           }
                           placeholder="Request changes (e.g. adjust margin or text)..."
                           className="flex-1 border border-[#181A1D]/20 px-3 py-2 text-xs outline-none"
@@ -292,15 +337,22 @@ export function CustomerDashboardPage() {
       )}
 
       {/* SAVED DESIGNS TAB */}
-      {tab === 'designs' && (
+      {tab === "designs" && (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {designs.length === 0 ? (
             <div className="col-span-full border border-[#181A1D]/15 bg-white p-10 text-center text-sm text-[#5C626B]">
-              No saved designs yet. Open the <Link to="/designer" className="text-[#D95D24] underline">Design Studio</Link> to create one.
+              No saved designs yet. Open the{" "}
+              <Link to="/designer" className="text-[#D95D24] underline">
+                Design Studio
+              </Link>{" "}
+              to create one.
             </div>
           ) : (
             designs.map((d) => (
-              <div key={d.id} className="border border-[#181A1D]/15 bg-white p-4">
+              <div
+                key={d.id}
+                className="border border-[#181A1D]/15 bg-white p-4"
+              >
                 {d.preview_data_url && (
                   <img
                     src={d.preview_data_url}
@@ -308,7 +360,9 @@ export function CustomerDashboardPage() {
                     className="h-40 w-full border border-[#181A1D]/10 object-contain bg-[#F5F4F0]"
                   />
                 )}
-                <h3 className="mt-3 font-display text-base font-bold">{d.name}</h3>
+                <h3 className="mt-3 font-display text-base font-bold">
+                  {d.name}
+                </h3>
                 <p className="font-mono text-xs text-[#5C626B]">
                   {d.width_mm}×{d.height_mm}mm
                 </p>
@@ -336,11 +390,16 @@ export function CustomerDashboardPage() {
       )}
 
       {/* PROFILE TAB */}
-      {tab === 'profile' && (
-        <form onSubmit={saveProfile} className="mt-8 max-w-lg space-y-4 border border-[#181A1D]/15 bg-white p-6">
+      {tab === "profile" && (
+        <form
+          onSubmit={saveProfile}
+          className="mt-8 max-w-lg space-y-4 border border-[#181A1D]/15 bg-white p-6"
+        >
           <h2 className="font-display text-lg font-bold">Profile Settings</h2>
           <div>
-            <label className="block font-mono text-xs uppercase text-[#5C626B]">Full Name</label>
+            <label className="block font-mono text-xs uppercase text-[#5C626B]">
+              Full Name
+            </label>
             <input
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -348,14 +407,19 @@ export function CustomerDashboardPage() {
             />
           </div>
           <div>
-            <label className="block font-mono text-xs uppercase text-[#5C626B]">Company Name</label>
+            <label className="block font-mono text-xs uppercase text-[#5C626B]">
+              Company Name
+            </label>
             <input
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
               className="mt-1 w-full border border-[#181A1D]/20 px-3 py-2 text-sm"
             />
           </div>
-          <button type="submit" className="bg-[#181A1D] px-5 py-2.5 text-sm font-semibold text-white">
+          <button
+            type="submit"
+            className="bg-[#181A1D] px-5 py-2.5 text-sm font-semibold text-white"
+          >
             Save Profile
           </button>
         </form>

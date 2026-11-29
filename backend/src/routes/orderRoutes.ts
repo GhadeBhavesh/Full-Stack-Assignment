@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import PDFDocument from 'pdfkit';
 import { v4 as uuid } from 'uuid';
 import { z } from 'zod';
 import { store } from '../db/store.js';
@@ -260,6 +261,120 @@ router.get('/orders/:id', requireAuth, (req, res) => {
   }
   const proofs = store.db.proofs.filter((p) => p.order_id === order.id);
   res.json({ order, proofs });
+});
+
+router.get('/:id/invoice.pdf', requireAuth, (req, res) => {
+  const order = store.db.orders.find((o) => o.id === req.params.id);
+  if (!order) {
+    res.status(404).json({ error: 'Order not found' });
+    return;
+  }
+  if (order.customer_id !== req.user!.id && req.user!.role_name !== 'admin') {
+    res.status(403).json({ error: 'Access denied' });
+    return;
+  }
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${order.order_number}_invoice.pdf"`);
+
+  const doc = new PDFDocument({ size: 'A4', margin: 48 });
+  doc.pipe(res);
+
+  // Header bar
+  doc.rect(0, 0, 595.28, 76).fill('#181A1D');
+  doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(18).text('DIGITAL HEROES', 48, 22);
+  doc
+    .fillColor('#D95D24')
+    .font('Helvetica-Bold')
+    .fontSize(9)
+    .text('BOUTIQUE INDUSTRIAL PRINT STUDIO · TAX INVOICE / RECEIPT', 48, 46);
+
+  // Invoice metadata
+  doc.fillColor('#181A1D').font('Helvetica-Bold').fontSize(13).text(`Invoice: ${order.order_number}`, 48, 102);
+  doc
+    .fillColor('#4B5563')
+    .font('Helvetica')
+    .fontSize(10)
+    .text(`Date: ${new Date(order.created_at).toLocaleDateString('en-GB')}`, 48, 120)
+    .text(`Payment Status: ${order.payment_status.toUpperCase()}`, 48, 135)
+    .text(`Order Status: ${order.status}`, 48, 150);
+
+  // Customer / Shipping block
+  const addr = order.shipping_address || {};
+  doc.fillColor('#181A1D').font('Helvetica-Bold').fontSize(10).text('BILL TO / SHIP TO:', 340, 102);
+  doc
+    .fillColor('#4B5563')
+    .font('Helvetica')
+    .fontSize(10)
+    .text(
+      [
+        order.customer_name || addr.full_name || 'Customer',
+        order.customer_email || '',
+        addr.line1 || '',
+        [addr.city, addr.postcode].filter(Boolean).join(', '),
+        addr.country || '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      340,
+      118
+    );
+
+  // Table header
+  let y = 205;
+  doc.rect(48, y, 499, 24).fill('#F5F4F0');
+  doc.fillColor('#181A1D').font('Helvetica-Bold').fontSize(9);
+  doc.text('PRODUCT & SPECIFICATION', 56, y + 7);
+  doc.text('QTY', 340, y + 7, { width: 50, align: 'right' });
+  doc.text('UNIT', 400, y + 7, { width: 65, align: 'right' });
+  doc.text('TOTAL', 475, y + 7, { width: 64, align: 'right' });
+
+  y += 32;
+  for (const item of order.items || []) {
+    const spec = `${item.configuration.width_mm}×${item.configuration.height_mm}mm · ${
+      item.configuration.material || 'Standard'
+    }`;
+    doc.fillColor('#181A1D').font('Helvetica-Bold').fontSize(10).text(item.product_name, 56, y, { width: 270 });
+    doc.fillColor('#6B7280').font('Helvetica').fontSize(8.5).text(spec, 56, y + 13, { width: 270 });
+    doc.fillColor('#181A1D').font('Helvetica').fontSize(10);
+    doc.text(String(item.quantity), 340, y + 3, { width: 50, align: 'right' });
+    doc.text(`£${item.unit_price.toFixed(2)}`, 400, y + 3, { width: 65, align: 'right' });
+    doc.text(`£${item.total.toFixed(2)}`, 475, y + 3, { width: 64, align: 'right' });
+    y += 34;
+    doc.moveTo(48, y - 4).lineTo(547, y - 4).strokeColor('#E5E7EB').lineWidth(0.5).stroke();
+  }
+
+  // Totals block
+  y += 16;
+  const drawTotalRow = (label: string, val: string, bold = false) => {
+    doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(bold ? 12 : 10).fillColor('#181A1D');
+    doc.text(label, 340, y, { width: 125, align: 'right' });
+    doc.text(val, 475, y, { width: 64, align: 'right' });
+    y += bold ? 22 : 16;
+  };
+
+  drawTotalRow('Subtotal:', `£${order.subtotal.toFixed(2)}`);
+  if (order.discount_amount > 0) {
+    drawTotalRow('Volume Discount:', `-£${order.discount_amount.toFixed(2)}`);
+  }
+  drawTotalRow('VAT (20%):', `£${order.tax_amount.toFixed(2)}`);
+  doc.moveTo(340, y).lineTo(547, y).strokeColor('#181A1D').lineWidth(1).stroke();
+  y += 8;
+  drawTotalRow('Total Paid (GBP):', `£${order.total.toFixed(2)}`, true);
+
+  // Footer
+  doc
+    .fillColor('#6B7280')
+    .font('Helvetica')
+    .fontSize(8)
+    .text(
+      `Digital Heroes Print Studio · Unit 7, Industrial Print Works, Manchester · Xero Accounting Ref: ${order.order_number}`,
+      48,
+      760,
+      { width: 499, align: 'center' }
+    );
+
+  doc.end();
 });
 
 router.post('/orders/:id/reorder', requireAuth, (req, res) => {
