@@ -101,7 +101,7 @@ export function calculatePrice(input: PriceCalculationInput): PriceCalculationRe
     tax_rate: pricingRule.tax_rate,
     tax_amount,
     total,
-    currency: 'GBP',
+    currency: 'INR',
     next_tier,
   };
 }

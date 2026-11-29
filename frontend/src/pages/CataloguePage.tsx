@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal } from 'lucide-react';
@@ -140,7 +140,7 @@ export function CataloguePage() {
                 <div>
                   <span className="text-xs text-[#5C626B]">From </span>
                   <span className="font-mono text-base font-bold text-[#181A1D]">
-                    £{(product.starting_unit_price ?? 0.5).toFixed(2)}
+                    ₹{(product.starting_unit_price ?? 0.5).toFixed(2)}
                   </span>
                 </div>
                 <Link

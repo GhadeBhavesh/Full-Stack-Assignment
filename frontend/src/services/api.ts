@@ -49,4 +49,16 @@ export const api = {
     request<T>(path, { method: 'PATCH', body: JSON.stringify(body ?? {}) }),
   delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
   baseUrl: API_BASE,
+  resolveUrl: (pathOrUrl: string) => {
+    if (!pathOrUrl) return '';
+    if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://') || pathOrUrl.startsWith('data:')) {
+      return pathOrUrl;
+    }
+    // Strip trailing /api from API_BASE when path starts with /api
+    const origin = API_BASE.replace(/\/api\/?$/, '');
+    if (pathOrUrl.startsWith('/api') && origin) {
+      return `${origin}${pathOrUrl}`;
+    }
+    return `${API_BASE}${pathOrUrl.startsWith('/') ? '' : '/'}${pathOrUrl}`;
+  },
 };

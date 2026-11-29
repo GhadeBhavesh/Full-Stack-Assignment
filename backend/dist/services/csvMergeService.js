@@ -5,8 +5,9 @@ import PDFDocument from 'pdfkit';
 import sharp from 'sharp';
 import archiver from 'archiver';
 import { env } from '../config/env.js';
+import { buildOrderOutputDir } from './printFileGenerator.js';
 const MM_TO_PT = 2.83464567;
-const MM_TO_PX = 6; // High-res 150-300dpi scalable output for fast batch merge
+const MM_TO_PX = 11.8110236; // 300 DPI output
 /**
  * Computes optimal font size (shrink-to-fit) and horizontal tracking
  * so variable-data text always fits inside its defined placeholder box.
@@ -33,8 +34,10 @@ export function fitTextToBox(text, boxWidthPt, minFontSize, maxFontSize, baseTra
     return { fontSize: minFontSize, tracking };
 }
 export async function processCsvMergeJob(input) {
-    const { jobId, customerId, product, template, csvBuffer, sourceCsvName, columnMapping } = input;
-    const jobDir = path.join(env.printStorageDir, 'csv-merge', jobId);
+    const { jobId, customerId, orderNumber, product, template, csvBuffer, sourceCsvName, columnMapping } = input;
+    const jobDir = orderNumber
+        ? path.join(buildOrderOutputDir(orderNumber, product.sku_prefix || product.slug), 'csv_merge')
+        : path.join(env.printStorageDir, 'csv-merge', jobId);
     fs.mkdirSync(jobDir, { recursive: true });
     let records = [];
     try {
@@ -51,6 +54,7 @@ export async function processCsvMergeJob(input) {
         throw new Error('CSV file contains no data rows.');
     }
     const results = [];
+    const seenPrimaryValues = new Set();
     let processedRows = 0;
     let failedRows = 0;
     const trimW = template.width_mm || product.default_width_mm;
@@ -71,6 +75,11 @@ export async function processCsvMergeJob(input) {
             if (!primaryVal || String(primaryVal).trim() === '') {
                 throw new Error(`Missing required value for "${primaryCol || 'primary field'}" on row ${rowNumber}`);
             }
+            const normalizedKey = String(primaryVal).trim().toLowerCase();
+            if (seenPrimaryValues.has(normalizedKey)) {
+                throw new Error(`Duplicate record "${primaryVal}" detected on row ${rowNumber}`);
+            }
+            seenPrimaryValues.add(normalizedKey);
             const safeFileTag = String(primaryVal).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
             const pdfFile = `row_${String(rowNumber).padStart(4, '0')}_${safeFileTag}.pdf`;
             const pngFile = `row_${String(rowNumber).padStart(4, '0')}_${safeFileTag}.png`;

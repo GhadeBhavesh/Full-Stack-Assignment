@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { store } from '../db/store.js';
 import { requireAuth } from '../middleware/auth.js';
 import { calculatePrice } from '../services/pricingEngine.js';
-import { createPaymentIntent } from '../services/stripeService.js';
+import { createPaymentIntent, verifyPaymentIntent } from '../services/stripeService.js';
+import { sendNotificationEmail } from '../services/emailService.js';
 import { Order, OrderItem, Proof } from '../types/index.js';
 
 const router = Router();
@@ -56,10 +57,16 @@ router.post('/payments/create-intent', requireAuth, async (req, res) => {
   res.json(intent);
 });
 
-router.post('/orders/checkout', requireAuth, (req, res) => {
+router.post('/orders/checkout', requireAuth, async (req, res) => {
   const parsed = checkoutSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid checkout payload' });
+    return;
+  }
+
+  const paid = await verifyPaymentIntent(parsed.data.payment_intent_id);
+  if (!paid) {
+    res.status(402).json({ error: 'Payment confirmation from Stripe is required before order creation.' });
     return;
   }
 
@@ -149,7 +156,7 @@ router.post('/orders/checkout', requireAuth, (req, res) => {
     Date: now.slice(0, 10),
     Reference: orderNumber,
     Status: 'AUTHORISED',
-    CurrencyCode: 'GBP',
+    CurrencyCode: 'INR',
     LineItems: orderItems.map((oi) => ({
       Description: `${oi.product_name} (${oi.configuration.width_mm}x${oi.configuration.height_mm}mm)`,
       Quantity: oi.quantity,
@@ -173,7 +180,7 @@ router.post('/orders/checkout', requireAuth, (req, res) => {
     tax_amount: Math.round(tax_amount * 100) / 100,
     shipping_amount: 0,
     total: Math.round(total * 100) / 100,
-    currency: 'GBP',
+    currency: 'INR',
     shipping_address: parsed.data.shipping_address,
     customer_notes: parsed.data.customer_notes,
     xero_invoice_payload: xeroInvoicePayload,
@@ -241,6 +248,15 @@ router.post('/orders/checkout', requireAuth, (req, res) => {
     link: '/dashboard',
   });
 
+  void sendNotificationEmail({
+    to: req.user!.email,
+    userId: req.user!.id,
+    event: 'ORDER_CONFIRMED',
+    subject: `Order ${orderNumber} Confirmed & Paid`,
+    body: `Thank you for your order ${orderNumber} (Total INR ${order.total.toFixed(2)}). Pre-press proof v1 is ready for review in your dashboard.`,
+    link: '/dashboard',
+  });
+
   res.status(201).json({ order, proof: initialProof });
 });
 
@@ -263,7 +279,7 @@ router.get('/orders/:id', requireAuth, (req, res) => {
   res.json({ order, proofs });
 });
 
-router.get('/:id/invoice.pdf', requireAuth, (req, res) => {
+router.get('/orders/:id/invoice.pdf', requireAuth, (req, res) => {
   const order = store.db.orders.find((o) => o.id === req.params.id);
   if (!order) {
     res.status(404).json({ error: 'Order not found' });
@@ -338,8 +354,8 @@ router.get('/:id/invoice.pdf', requireAuth, (req, res) => {
     doc.fillColor('#6B7280').font('Helvetica').fontSize(8.5).text(spec, 56, y + 13, { width: 270 });
     doc.fillColor('#181A1D').font('Helvetica').fontSize(10);
     doc.text(String(item.quantity), 340, y + 3, { width: 50, align: 'right' });
-    doc.text(`£${item.unit_price.toFixed(2)}`, 400, y + 3, { width: 65, align: 'right' });
-    doc.text(`£${item.total.toFixed(2)}`, 475, y + 3, { width: 64, align: 'right' });
+    doc.text(`INR ${item.unit_price.toFixed(2)}`, 400, y + 3, { width: 65, align: 'right' });
+    doc.text(`INR ${item.total.toFixed(2)}`, 475, y + 3, { width: 64, align: 'right' });
     y += 34;
     doc.moveTo(48, y - 4).lineTo(547, y - 4).strokeColor('#E5E7EB').lineWidth(0.5).stroke();
   }
@@ -353,14 +369,14 @@ router.get('/:id/invoice.pdf', requireAuth, (req, res) => {
     y += bold ? 22 : 16;
   };
 
-  drawTotalRow('Subtotal:', `£${order.subtotal.toFixed(2)}`);
+  drawTotalRow('Subtotal:', `INR ${order.subtotal.toFixed(2)}`);
   if (order.discount_amount > 0) {
-    drawTotalRow('Volume Discount:', `-£${order.discount_amount.toFixed(2)}`);
+    drawTotalRow('Volume Discount:', `-INR ${order.discount_amount.toFixed(2)}`);
   }
-  drawTotalRow('VAT (20%):', `£${order.tax_amount.toFixed(2)}`);
+  drawTotalRow('GST / Tax (20%):', `INR ${order.tax_amount.toFixed(2)}`);
   doc.moveTo(340, y).lineTo(547, y).strokeColor('#181A1D').lineWidth(1).stroke();
   y += 8;
-  drawTotalRow('Total Paid (GBP):', `£${order.total.toFixed(2)}`, true);
+  drawTotalRow('Total Paid (INR):', `INR ${order.total.toFixed(2)}`, true);
 
   // Footer
   doc
@@ -392,11 +408,53 @@ router.post('/orders/:id/reorder', requireAuth, (req, res) => {
   const newOrderId = `ord-${uuid()}`;
   const newOrderNumber = `DH-${new Date().getFullYear()}-${String(store.db.orders.length + 1001)}`;
 
-  const clonedItems = (sourceOrder.items || []).map((item) => ({
-    ...item,
-    id: `oi-${uuid().slice(0, 8)}`,
-    order_id: newOrderId,
-  }));
+  let subtotal = 0;
+  let discount_amount = 0;
+  let tax_amount = 0;
+  let total = 0;
+  const clonedItems: OrderItem[] = [];
+
+  for (const item of sourceOrder.items || []) {
+    const product = store.db.products.find((p) => p.id === item.product_id);
+    if (!product) continue;
+
+    const pricingRule =
+      store.db.pricingRules.find((r) => r.product_id === product.id && r.is_active) ||
+      store.db.pricingRules.find((r) => r.category_id === product.category_id && r.is_active) ||
+      store.db.pricingRules[0];
+
+    const selectedOptions = store.db.options.filter(
+      (o) =>
+        o.product_id === product.id &&
+        (item.configuration.selected_option_ids || []).includes(o.id)
+    );
+
+    // Recalculate current pricing instead of reusing stale historical totals
+    const quote = calculatePrice({
+      product,
+      pricingRule,
+      selectedOptions,
+      width_mm: item.configuration.width_mm,
+      height_mm: item.configuration.height_mm,
+      quantity: item.quantity,
+    });
+
+    subtotal += quote.subtotal;
+    discount_amount += quote.discount_amount;
+    tax_amount += quote.tax_amount;
+    total += quote.total;
+
+    clonedItems.push({
+      ...item,
+      id: `oi-${uuid().slice(0, 8)}`,
+      order_id: newOrderId,
+      unit_price: quote.unit_price,
+      subtotal: quote.subtotal,
+      discount_amount: quote.discount_amount,
+      tax_amount: quote.tax_amount,
+      total: quote.total,
+    });
+  }
 
   const newOrder: Order = {
     ...sourceOrder,
@@ -405,6 +463,10 @@ router.post('/orders/:id/reorder', requireAuth, (req, res) => {
     status: 'ORDER',
     payment_status: 'paid',
     proof_status: 'approved',
+    subtotal: Math.round(subtotal * 100) / 100,
+    discount_amount: Math.round(discount_amount * 100) / 100,
+    tax_amount: Math.round(tax_amount * 100) / 100,
+    total: Math.round(total * 100) / 100,
     is_archived: false,
     items: clonedItems,
     created_at: now,
@@ -418,7 +480,7 @@ router.post('/orders/:id/reorder', requireAuth, (req, res) => {
     pipeline_stage: 'ORDER',
     files_unlocked: true, // Reorder from previously approved artwork
     priority: 'normal',
-    production_notes: `One-click reorder from ${sourceOrder.order_number}.`,
+    production_notes: `One-click reorder from ${sourceOrder.order_number} (recalculated at current pricing).`,
     created_at: now,
     updated_at: now,
   });
@@ -429,7 +491,16 @@ router.post('/orders/:id/reorder', requireAuth, (req, res) => {
     entity_type: 'order',
     entity_id: newOrderId,
     action: 'ONE_CLICK_REORDER',
-    new_value: { source_order: sourceOrder.order_number, new_order: newOrderNumber },
+    new_value: { source_order: sourceOrder.order_number, new_order: newOrderNumber, total: newOrder.total },
+  });
+
+  void sendNotificationEmail({
+    to: req.user!.email,
+    userId: req.user!.id,
+    event: 'ORDER_CONFIRMED',
+    subject: `Reorder ${newOrderNumber} Confirmed`,
+    body: `Your one-click reorder from ${sourceOrder.order_number} has been placed at current pricing (Total INR ${newOrder.total.toFixed(2)}).`,
+    link: '/dashboard',
   });
 
   res.status(201).json({ order: newOrder });

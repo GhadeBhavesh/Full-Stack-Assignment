@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -361,7 +361,7 @@ export function ProductDetailPage() {
                       </span>
                       <div className="text-right">
                         <span className="font-mono text-2xl font-bold text-[#181A1D]">
-                          £{quote.total.toFixed(2)}
+                          ₹{quote.total.toFixed(2)}
                         </span>
                         <span className="ml-1.5 text-xs text-[#5C626B]">inc. VAT</span>
                       </div>
@@ -370,21 +370,21 @@ export function ProductDetailPage() {
                     <div className="mt-3 space-y-1 border-t border-[#181A1D]/10 pt-3 font-mono text-xs text-[#5C626B]">
                       <div className="flex justify-between">
                         <span>Effective Unit Price</span>
-                        <span>£{quote.unit_price.toFixed(2)} / unit</span>
+                        <span>₹{quote.unit_price.toFixed(2)} / unit</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Subtotal (inc. £{quote.setup_fee.toFixed(2)} setup)</span>
-                        <span>£{quote.subtotal.toFixed(2)}</span>
+                        <span>Subtotal (inc. ₹{quote.setup_fee.toFixed(2)} setup)</span>
+                        <span>₹{quote.subtotal.toFixed(2)}</span>
                       </div>
                       {quote.discount_amount > 0 && (
                         <div className="flex justify-between text-[#1E3A2F] font-semibold">
                           <span>Volume Discount ({quote.discount_pct}%)</span>
-                          <span>-£{quote.discount_amount.toFixed(2)}</span>
+                          <span>-₹{quote.discount_amount.toFixed(2)}</span>
                         </div>
                       )}
                       <div className="flex justify-between">
                         <span>VAT (20%)</span>
-                        <span>£{quote.tax_amount.toFixed(2)}</span>
+                        <span>₹{quote.tax_amount.toFixed(2)}</span>
                       </div>
                     </div>
 

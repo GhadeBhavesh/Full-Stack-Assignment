@@ -640,7 +640,7 @@ export const SEED_ORDERS: Order[] = [
     tax_amount: 40.8,
     shipping_amount: 0,
     total: 244.8,
-    currency: 'GBP',
+    currency: 'INR',
     shipping_address: {
       line1: '42 Foundry Lane',
       city: 'Bristol',
@@ -689,7 +689,7 @@ export const SEED_ORDERS: Order[] = [
     tax_amount: 30.36,
     shipping_amount: 0,
     total: 182.16,
-    currency: 'GBP',
+    currency: 'INR',
     shipping_address: {
       line1: '42 Foundry Lane',
       city: 'Bristol',

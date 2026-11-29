@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid';
 import { store } from '../db/store.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { generateOrderItemPrintFiles } from '../services/printFileGenerator.js';
+import { sendNotificationEmail } from '../services/emailService.js';
 
 const router = Router();
 
@@ -123,6 +124,15 @@ router.post('/:id/approve', requireAuth, async (req, res) => {
     new_value: { version: latestVersion.version_label, order_number: order.order_number },
   });
 
+  void sendNotificationEmail({
+    to: order.customer_email || req.user!.email,
+    userId: order.customer_id,
+    event: 'PROOF_APPROVED',
+    subject: `Proof ${latestVersion.version_label} Approved for ${order.order_number}`,
+    body: `Proof ${latestVersion.version_label} has been approved. High-resolution 300 DPI production files are now unlocked for press.`,
+    link: '/dashboard',
+  });
+
   res.json({ proof, order, approval });
 });
 
@@ -176,6 +186,15 @@ router.post('/:id/revision', requireAuth, (req, res) => {
     new_value: { version: latestVersion?.version_label, reason: revision.reason },
   });
 
+  void sendNotificationEmail({
+    to: order.customer_email || req.user!.email,
+    userId: order.customer_id,
+    event: 'REVISION_REQUESTED',
+    subject: `Revision Requested on ${order.order_number}`,
+    body: `Your revision comment on proof ${latestVersion?.version_label}: "${revision.reason}". Our pre-press team will upload a new version shortly.`,
+    link: '/dashboard',
+  });
+
   res.status(201).json({ proof, revision });
 });
 
@@ -213,11 +232,12 @@ router.post('/:id/version', requireAuth, requireAdmin, (req, res) => {
   if (order) {
     order.proof_status = 'sent';
     order.updated_at = now;
-    store.notify({
-      user_id: order.customer_id,
-      title: `New Proof ${versionLabel} Ready`,
-      message: `Updated proof ${versionLabel} for ${order.order_number} is ready for approval.`,
-      type: 'proof',
+    void sendNotificationEmail({
+      to: order.customer_email || '',
+      userId: order.customer_id,
+      event: 'PROOF_READY',
+      subject: `New Proof ${versionLabel} Ready for ${order.order_number}`,
+      body: `Updated proof ${versionLabel} for ${order.order_number} is ready for your review and approval.`,
       link: '/dashboard',
     });
   }
@@ -238,23 +258,44 @@ router.get('/:id/preview/:versionLabel', (req, res) => {
   const proof = store.db.proofs.find((p) => p.id === req.params.id);
   const order = proof ? store.db.orders.find((o) => o.id === proof.order_id) : undefined;
   const item = order?.items?.[0];
+  const product = item ? store.db.products.find((p) => p.id === item.product_id) : undefined;
   const w = item?.configuration?.width_mm || 210;
   const h = item?.configuration?.height_mm || 148;
+  const bleed = product?.bleed_mm ?? 3;
+  const safe = product?.safe_margin_mm ?? 5;
+  const snapshot = item?.design_snapshot as {
+    background_color?: string;
+    preview_data_url?: string;
+  } | null;
+
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const designLayer = snapshot?.preview_data_url
+    ? `<image href="${snapshot.preview_data_url}" x="58" y="106" width="604" height="270" preserveAspectRatio="xMidYMid meet" />`
+    : `<text x="80" y="158" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#181A1D">${esc(order?.order_number || 'ORDER PROOF')}</text>
+       <text x="80" y="195" font-family="Arial, sans-serif" font-size="15" fill="#4B5563">${esc(item?.product_name || 'Custom Print Product')} · ${w}mm × ${h}mm · Qty ${item?.quantity || 1}</text>
+       <text x="80" y="230" font-family="Arial, sans-serif" font-size="13" fill="#6B7280">Material: ${esc(item?.configuration?.material || 'Standard')} | Finish: ${esc(item?.configuration?.finish || 'Standard')}</text>
+       <text x="80" y="265" font-family="Arial, sans-serif" font-size="12" fill="#9CA3AF">Status: ${esc(proof?.status?.toUpperCase() || 'PENDING')} · Orientation: ${esc(item?.configuration?.orientation || 'landscape')}</text>`;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 720 480">
     <rect width="720" height="480" fill="#F4F3EF"/>
-    <rect x="40" y="40" width="640" height="400" fill="#FFFFFF" stroke="#D95D24" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="40" y="40" width="640" height="400" fill="${esc(snapshot?.background_color || '#FFFFFF')}" stroke="#D95D24" stroke-width="2" stroke-dasharray="6 4"/>
     <rect x="58" y="58" width="604" height="364" fill="none" stroke="#181A1D" stroke-width="1.5"/>
     <rect x="76" y="76" width="568" height="328" fill="none" stroke="#10B981" stroke-width="1" stroke-dasharray="4 4"/>
-    <rect x="58" y="58" width="604" height="48" fill="#181A1D"/>
-    <text x="80" y="88" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">DIGITAL HEROES · PRE-PRESS PROOF ${req.params.versionLabel.toUpperCase()}</text>
-    <text x="80" y="150" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#181A1D">${order?.order_number || 'ORDER PROOF'}</text>
-    <text x="80" y="185" font-family="Arial, sans-serif" font-size="15" fill="#4B5563">${item?.product_name || 'Custom Print Product'} · ${w}mm × ${h}mm · Qty ${item?.quantity || 1}</text>
-    <text x="80" y="220" font-family="Arial, sans-serif" font-size="13" fill="#6B7280">Material: ${item?.configuration?.material || 'Standard'} | Finish: ${item?.configuration?.finish || 'Standard'}</text>
-    <text x="80" y="385" font-family="Arial, sans-serif" font-size="11" fill="#D95D24">--- Bleed Line (3mm)   |   — Trim Line (${w}x${h}mm)   |   --- Safe Margin</text>
+    <rect x="58" y="58" width="604" height="44" fill="#181A1D"/>
+    <text x="78" y="85" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF">DIGITAL HEROES · PRE-PRESS PROOF ${esc(req.params.versionLabel.toUpperCase())} · ${esc(order?.order_number || '')}</text>
+    ${designLayer}
+    <text x="78" y="395" font-family="Arial, sans-serif" font-size="11" fill="#D95D24">--- Bleed (${bleed}mm)   |   — Trim (${w}×${h}mm)   |   --- Safe Margin (${safe}mm)</text>
   </svg>`;
 
   res.setHeader('Content-Type', 'image/svg+xml');
+  if (req.query.download === '1') {
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${order?.order_number || proof?.id}_proof_${req.params.versionLabel}.svg"`
+    );
+  }
   res.send(svg);
 });
 

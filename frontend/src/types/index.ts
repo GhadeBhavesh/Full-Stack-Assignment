@@ -8,7 +8,11 @@ export interface UserProfile {
   company_name?: string;
   phone?: string;
   role_name: UserRole;
+  is_active?: boolean;
+  order_count?: number;
+  total_spent?: number;
   shipping_address?: Record<string, string>;
+  billing_address?: Record<string, string>;
 }
 
 export interface ProductCategory {

@@ -6,13 +6,15 @@ import sharp from 'sharp';
 import archiver from 'archiver';
 import { env } from '../config/env.js';
 import { CsvMergeJob, CsvMergeResult, PlaceholderRule, Product, ProductTemplate } from '../types/index.js';
+import { buildOrderOutputDir } from './printFileGenerator.js';
 
 const MM_TO_PT = 2.83464567;
-const MM_TO_PX = 6; // High-res 150-300dpi scalable output for fast batch merge
+const MM_TO_PX = 11.8110236; // 300 DPI output
 
 export interface CsvMergeInput {
   jobId: string;
   customerId: string;
+  orderNumber?: string;
   product: Product;
   template: ProductTemplate;
   csvBuffer: Buffer;
@@ -56,8 +58,10 @@ export function fitTextToBox(
 }
 
 export async function processCsvMergeJob(input: CsvMergeInput): Promise<CsvMergeJob> {
-  const { jobId, customerId, product, template, csvBuffer, sourceCsvName, columnMapping } = input;
-  const jobDir = path.join(env.printStorageDir, 'csv-merge', jobId);
+  const { jobId, customerId, orderNumber, product, template, csvBuffer, sourceCsvName, columnMapping } = input;
+  const jobDir = orderNumber
+    ? path.join(buildOrderOutputDir(orderNumber, product.sku_prefix || product.slug), 'csv_merge')
+    : path.join(env.printStorageDir, 'csv-merge', jobId);
   fs.mkdirSync(jobDir, { recursive: true });
 
   let records: Record<string, string>[] = [];
@@ -76,6 +80,7 @@ export async function processCsvMergeJob(input: CsvMergeInput): Promise<CsvMerge
   }
 
   const results: CsvMergeResult[] = [];
+  const seenPrimaryValues = new Set<string>();
   let processedRows = 0;
   let failedRows = 0;
 
@@ -100,6 +105,12 @@ export async function processCsvMergeJob(input: CsvMergeInput): Promise<CsvMerge
       if (!primaryVal || String(primaryVal).trim() === '') {
         throw new Error(`Missing required value for "${primaryCol || 'primary field'}" on row ${rowNumber}`);
       }
+
+      const normalizedKey = String(primaryVal).trim().toLowerCase();
+      if (seenPrimaryValues.has(normalizedKey)) {
+        throw new Error(`Duplicate record "${primaryVal}" detected on row ${rowNumber}`);
+      }
+      seenPrimaryValues.add(normalizedKey);
 
       const safeFileTag = String(primaryVal).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
       const pdfFile = `row_${String(rowNumber).padStart(4, '0')}_${safeFileTag}.pdf`;

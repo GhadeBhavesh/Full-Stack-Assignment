@@ -5,6 +5,7 @@ import { CartItem, PriceQuote } from '../types';
 interface CartContextValue {
   items: CartItem[];
   itemCount: number;
+  totalUnits: number;
   subtotal: number;
   discountTotal: number;
   taxTotal: number;
@@ -17,6 +18,25 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 const CART_KEY = 'dh_cart_v1';
+
+/**
+ * Generates a deterministic configuration key so identical product specs
+ * merge instead of creating duplicate cart rows, while differing dimensions,
+ * materials, finishes, or designs remain separate items.
+ */
+export function buildCartConfigKey(item: Omit<CartItem, 'id'>): string {
+  const sortedOptions = [...(item.configuration.selected_option_ids || [])].sort().join(',');
+  return [
+    item.product.id,
+    item.configuration.width_mm,
+    item.configuration.height_mm,
+    item.configuration.orientation,
+    sortedOptions,
+    item.design_id || '',
+    item.artwork_file_id || '',
+    (item.configuration.custom_notes || '').trim(),
+  ].join('|');
+}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(() => {
@@ -32,31 +52,52 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem(CART_KEY, JSON.stringify(items));
   }, [items]);
 
-  const addItem = (item: Omit<CartItem, 'id'>) => {
-    const id = `ci-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setItems((prev) => [...prev, { ...item, id }]);
-  };
-
-  const updateQuantity = async (id: string, quantity: number) => {
-    const target = items.find((i) => i.id === id);
-    if (!target) return;
-    const clampedQty = Math.max(target.product.min_quantity, Math.min(target.product.max_quantity, quantity));
-
+  const recalculateItemQuote = async (target: CartItem, nextQty: number) => {
     try {
       const quote = await api.post<PriceQuote>('/pricing/calculate', {
         product_id: target.product.id,
         width_mm: target.configuration.width_mm,
         height_mm: target.configuration.height_mm,
-        quantity: clampedQty,
+        quantity: nextQty,
         selected_option_ids: target.configuration.selected_option_ids,
       });
 
       setItems((prev) =>
-        prev.map((i) => (i.id === id ? { ...i, quantity: clampedQty, quote } : i))
+        prev.map((i) => (i.id === target.id ? { ...i, quantity: nextQty, quote } : i))
       );
     } catch {
-      // Ignore invalid recalculation
+      // Ignore transient validation failure
     }
+  };
+
+  const addItem = (incoming: Omit<CartItem, 'id'>) => {
+    const incomingKey = buildCartConfigKey(incoming);
+    const existing = items.find((i) => buildCartConfigKey(i) === incomingKey);
+
+    if (existing) {
+      const mergedQty = Math.min(
+        existing.product.max_quantity,
+        existing.quantity + incoming.quantity
+      );
+      setItems((prev) =>
+        prev.map((i) => (i.id === existing.id ? { ...i, quantity: mergedQty } : i))
+      );
+      void recalculateItemQuote(existing, mergedQty);
+      return;
+    }
+
+    const id = `ci-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setItems((prev) => [...prev, { ...incoming, id }]);
+  };
+
+  const updateQuantity = async (id: string, quantity: number) => {
+    const target = items.find((i) => i.id === id);
+    if (!target) return;
+    const clampedQty = Math.max(
+      target.product.min_quantity,
+      Math.min(target.product.max_quantity, Math.round(quantity) || target.product.min_quantity)
+    );
+    await recalculateItemQuote(target, clampedQty);
   };
 
   const removeItem = (id: string) => {
@@ -66,6 +107,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const clearCart = () => setItems([]);
 
   const itemCount = items.length;
+  const totalUnits = items.reduce((s, i) => s + i.quantity, 0);
   const subtotal = round2(items.reduce((s, i) => s + i.quote.subtotal, 0));
   const discountTotal = round2(items.reduce((s, i) => s + i.quote.discount_amount, 0));
   const taxTotal = round2(items.reduce((s, i) => s + i.quote.tax_amount, 0));
@@ -76,6 +118,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       value={{
         items,
         itemCount,
+        totalUnits,
         subtotal,
         discountTotal,
         taxTotal,

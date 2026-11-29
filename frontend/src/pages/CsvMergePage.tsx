@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Play, Upload } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Play, ShoppingBag, Upload } from 'lucide-react';
 import { api, getAuthToken } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
-import { Product } from '../types';
+import { useCart } from '../hooks/useCart';
+import { PriceQuote, Product, ProductTemplate } from '../types';
 
 const SAMPLE_CSV = `number,name,category
 101,John,Senior
@@ -37,6 +39,9 @@ interface MergeJobResult {
 
 export function CsvMergePage() {
   const { user } = useAuth();
+  const { addItem } = useCart();
+  const navigate = useNavigate();
+
   const { data: prodData } = useQuery({
     queryKey: ['csv-products'],
     queryFn: () => api.get<{ products: Product[] }>('/products'),
@@ -44,6 +49,14 @@ export function CsvMergePage() {
 
   const csvProducts = (prodData?.products || []).filter((p) => p.supports_csv_merge);
   const [selectedProductId, setSelectedProductId] = useState('prod-tyvek-bibs');
+
+  const { data: tplData } = useQuery({
+    queryKey: ['csv-templates', selectedProductId],
+    queryFn: () => api.get<{ templates: ProductTemplate[] }>(`/templates?product_id=${selectedProductId}`),
+  });
+
+  const templates = tplData?.templates || [];
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({
@@ -52,6 +65,7 @@ export function CsvMergePage() {
     category: 'category',
   });
   const [running, setRunning] = useState(false);
+  const [progressPct, setProgressPct] = useState(0);
   const [jobResult, setJobResult] = useState<MergeJobResult['job'] | null>(null);
   const [error, setError] = useState('');
 
@@ -89,17 +103,25 @@ export function CsvMergePage() {
   const runMerge = async () => {
     if (!csvFile) return;
     setRunning(true);
+    setProgressPct(25);
     setError('');
+    const timer = setInterval(() => {
+      setProgressPct((p) => (p < 85 ? p + 12 : p));
+    }, 250);
+
     try {
       const fd = new FormData();
       fd.append('file', csvFile);
       fd.append('product_id', selectedProductId);
+      if (selectedTemplateId) fd.append('template_id', selectedTemplateId);
       fd.append('column_mapping', JSON.stringify(mapping));
       const res = await api.post<MergeJobResult>('/csv-merge/execute', fd);
+      setProgressPct(100);
       setJobResult(res.job);
     } catch (err) {
       setError((err as Error).message);
     } finally {
+      clearInterval(timer);
       setRunning(false);
     }
   };
@@ -119,6 +141,34 @@ export function CsvMergePage() {
     URL.revokeObjectURL(url);
   };
 
+  const addMergedBatchToCart = async () => {
+    const product = csvProducts.find((p) => p.id === selectedProductId);
+    if (!product || !jobResult) return;
+    const qty = Math.max(product.min_quantity, jobResult.processed_rows);
+    const quote = await api.post<PriceQuote>('/pricing/calculate', {
+      product_id: product.id,
+      width_mm: product.default_width_mm,
+      height_mm: product.default_height_mm,
+      quantity: qty,
+      selected_option_ids: [],
+    });
+
+    addItem({
+      product,
+      quantity: qty,
+      quote,
+      design_name: `CSV Merge Batch (${jobResult.processed_rows} rows · ${jobResult.id})`,
+      configuration: {
+        width_mm: product.default_width_mm,
+        height_mm: product.default_height_mm,
+        orientation: 'landscape',
+        selected_option_ids: [],
+        custom_notes: `CSV Merge Job ID: ${jobResult.id}`,
+      },
+    });
+    navigate('/cart');
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
       <span className="font-mono text-xs uppercase tracking-widest text-[#D95D24]">
@@ -129,7 +179,7 @@ export function CsvMergePage() {
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-[#5C626B]">
         Upload participant or asset CSV data, map columns to placeholders with automatic
-        shrink-to-fit text rules, and generate one print-ready PDF & PNG per row in a ZIP archive.
+        shrink-to-fit text rules, and generate one 300 DPI PDF & PNG per row in a ZIP archive.
       </p>
 
       {error && (
@@ -147,7 +197,10 @@ export function CsvMergePage() {
             </label>
             <select
               value={selectedProductId}
-              onChange={(e) => setSelectedProductId(e.target.value)}
+              onChange={(e) => {
+                setSelectedProductId(e.target.value);
+                setSelectedTemplateId('');
+              }}
               className="mt-2 w-full border border-[#181A1D]/20 bg-[#F5F4F0] px-3 py-2.5 text-sm outline-none"
             >
               {csvProducts.map((p) => (
@@ -157,6 +210,25 @@ export function CsvMergePage() {
               ))}
             </select>
           </div>
+
+          {templates.length > 0 && (
+            <div>
+              <label className="block font-mono text-xs uppercase text-[#5C626B]">
+                Design Template
+              </label>
+              <select
+                value={selectedTemplateId || templates[0]?.id || ''}
+                onChange={(e) => setSelectedTemplateId(e.target.value)}
+                className="mt-2 w-full border border-[#181A1D]/20 bg-[#F5F4F0] px-3 py-2.5 text-sm outline-none"
+              >
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.width_mm}×{t.height_mm}mm)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div>
             <label className="block font-mono text-xs uppercase text-[#5C626B]">
@@ -208,6 +280,20 @@ export function CsvMergePage() {
                 </div>
               ))}
 
+              {running && (
+                <div className="pt-2">
+                  <div className="h-2 w-full bg-[#EAE8E1]">
+                    <div
+                      className="h-2 bg-[#D95D24] transition-all"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                  <p className="mt-1 font-mono text-[11px] text-[#5C626B]">
+                    Server-side processing... {progressPct}%
+                  </p>
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={() => void runMerge()}
@@ -215,7 +301,7 @@ export function CsvMergePage() {
                 className="mt-4 flex w-full items-center justify-center gap-2 bg-[#D95D24] py-3 text-sm font-semibold text-white hover:bg-[#BF4E1B] disabled:opacity-50"
               >
                 <Play className="h-4 w-4" />
-                {running ? 'Generating PDFs & PNGs...' : `Generate ${preview.totalRows} Print Files`}
+                {running ? 'Generating 300 DPI PDFs & PNGs...' : `Generate ${preview.totalRows} Print Files`}
               </button>
             </div>
           )}
@@ -226,7 +312,9 @@ export function CsvMergePage() {
           {!preview && !jobResult && (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center text-[#5C626B]">
               <FileSpreadsheet className="h-10 w-10 text-[#181A1D]/30" />
-              <p className="mt-3 text-sm">Upload a CSV or load the sample dataset to preview rows and run batch generation.</p>
+              <p className="mt-3 text-sm">
+                Upload a CSV or load the sample dataset to preview rows and run batch generation.
+              </p>
             </div>
           )}
 
@@ -270,13 +358,22 @@ export function CsvMergePage() {
                     Total: {jobResult.total_rows} · Succeeded: {jobResult.processed_rows} · Failed: {jobResult.failed_rows}
                   </p>
                 </div>
-                <button
-                  onClick={() => void downloadZip()}
-                  className="flex items-center gap-2 bg-[#181A1D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#D95D24]"
-                >
-                  <Download className="h-4 w-4" />
-                  Download ZIP ({jobResult.processed_rows * 2} files)
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() => void downloadZip()}
+                    className="flex items-center gap-2 bg-[#181A1D] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#D95D24]"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download ZIP ({jobResult.processed_rows * 2} files)
+                  </button>
+                  <button
+                    onClick={() => void addMergedBatchToCart()}
+                    className="flex items-center gap-2 bg-[#1E3A2F] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#162C23]"
+                  >
+                    <ShoppingBag className="h-4 w-4" />
+                    Order {jobResult.processed_rows} Units
+                  </button>
+                </div>
               </div>
 
               <div className="max-h-72 overflow-y-auto">

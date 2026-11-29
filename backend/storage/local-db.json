@@ -35,6 +35,34 @@
       "is_active": true,
       "created_at": "2026-01-01T08:00:00.000Z",
       "updated_at": "2026-01-01T08:00:00.000Z"
+    },
+    {
+      "id": "b9e1c06f-6abd-41e6-b0f6-e55f21709276",
+      "email": "isolation_1795936517400@digitalheroes.co.in",
+      "full_name": "Isolation Tester",
+      "company_name": "",
+      "phone": "",
+      "role_name": "customer",
+      "password_hash": "a109e36947ad56de1dca1cc49f0ef8ac9ad9a7b1aa0df41fb3c4cb73c1ff01ea",
+      "shipping_address": {},
+      "billing_address": {},
+      "is_active": true,
+      "created_at": "2026-11-29T07:15:19.970Z",
+      "updated_at": "2026-11-29T07:15:19.970Z"
+    },
+    {
+      "id": "382bc912-85bc-4404-9721-4d5da1616c72",
+      "email": "isolation_1795940021145@digitalheroes.co.in",
+      "full_name": "Isolation Tester",
+      "company_name": "",
+      "phone": "",
+      "role_name": "customer",
+      "password_hash": "a109e36947ad56de1dca1cc49f0ef8ac9ad9a7b1aa0df41fb3c4cb73c1ff01ea",
+      "shipping_address": {},
+      "billing_address": {},
+      "is_active": true,
+      "created_at": "2026-11-29T08:13:42.708Z",
+      "updated_at": "2026-11-29T08:13:42.708Z"
     }
   ],
   "categories": [
@@ -914,9 +942,366 @@
       "is_active": true
     }
   ],
-  "designs": [],
+  "designs": [
+    {
+      "id": "dsn-0b5f3f11-f7c9-4c31-af0e-3debe43802e7",
+      "customer_id": "user-customer-1",
+      "product_id": "prod-tyvek-bibs",
+      "name": "Marathon Bib Updated",
+      "width_mm": 210,
+      "height_mm": 148,
+      "background_color": "#F5F4F0",
+      "canvas_json": {
+        "width": 672,
+        "height": 474,
+        "objects": []
+      },
+      "is_valid": true,
+      "validation_errors": [],
+      "created_at": "2026-11-29T08:13:42.776Z",
+      "updated_at": "2026-11-29T08:13:42.790Z"
+    },
+    {
+      "id": "dsn-96d3f08a-5bd8-4a0c-b12f-fb949683ec59",
+      "customer_id": "user-customer-1",
+      "product_id": "prod-tyvek-bibs",
+      "name": "Marathon Bib Updated",
+      "width_mm": 210,
+      "height_mm": 148,
+      "background_color": "#F5F4F0",
+      "canvas_json": {
+        "width": 672,
+        "height": 474,
+        "objects": []
+      },
+      "is_valid": true,
+      "validation_errors": [],
+      "created_at": "2026-11-29T07:15:20.039Z",
+      "updated_at": "2026-11-29T07:15:20.055Z"
+    }
+  ],
   "artworkFiles": [],
   "orders": [
+    {
+      "id": "ord-146127a9-7008-4406-bb82-c59bebd312c2",
+      "order_number": "DH-2026-1007",
+      "customer_id": "user-customer-1",
+      "customer_email": "customer@digitalheroes.co.in",
+      "customer_name": "Maya Lin",
+      "status": "ORDER",
+      "payment_status": "paid",
+      "proof_status": "approved",
+      "subtotal": 160,
+      "discount_amount": 26.1,
+      "tax_amount": 26.78,
+      "shipping_amount": 0,
+      "total": 160.68,
+      "currency": "INR",
+      "shipping_address": {
+        "full_name": "Test Runner",
+        "line1": "10 Track Rd",
+        "city": "Mumbai",
+        "postcode": "400001",
+        "country": "India"
+      },
+      "xero_invoice_payload": {
+        "Type": "ACCREC",
+        "Contact": {
+          "Name": "Test Runner",
+          "EmailAddress": "customer@digitalheroes.co.in"
+        },
+        "Date": "2026-11-29",
+        "Reference": "DH-2026-1006",
+        "Status": "AUTHORISED",
+        "CurrencyCode": "INR",
+        "LineItems": [
+          {
+            "Description": "Tyvek Marathon Race Bibs (210x148mm)",
+            "Quantity": 100,
+            "UnitAmount": 1.339,
+            "AccountCode": "200",
+            "TaxType": "OUTPUT2"
+          }
+        ]
+      },
+      "is_archived": false,
+      "items": [
+        {
+          "id": "oi-a9c20f1e",
+          "order_id": "ord-146127a9-7008-4406-bb82-c59bebd312c2",
+          "product_id": "prod-tyvek-bibs",
+          "product_name": "Tyvek Marathon Race Bibs",
+          "product_category": "Race & Event Numbers",
+          "design_id": "dsn-0b5f3f11-f7c9-4c31-af0e-3debe43802e7",
+          "artwork_file_id": null,
+          "configuration": {
+            "width_mm": 210,
+            "height_mm": 148,
+            "orientation": "landscape",
+            "selected_option_ids": [
+              "opt-9",
+              "opt-11"
+            ]
+          },
+          "design_snapshot": {
+            "background_color": "#F5F4F0",
+            "canvas_json": {
+              "width": 672,
+              "height": 474,
+              "objects": []
+            }
+          },
+          "quantity": 100,
+          "unit_price": 1.339,
+          "subtotal": 160,
+          "discount_amount": 26.1,
+          "tax_amount": 26.78,
+          "total": 160.68
+        }
+      ],
+      "created_at": "2026-11-29T08:13:43.560Z",
+      "updated_at": "2026-11-29T08:13:43.560Z"
+    },
+    {
+      "id": "ord-382db8e9-34b9-42fb-8b4b-63ae62c95c6b",
+      "order_number": "DH-2026-1006",
+      "customer_id": "user-customer-1",
+      "customer_email": "customer@digitalheroes.co.in",
+      "customer_name": "Maya Lin",
+      "status": "PRODUCTION",
+      "payment_status": "paid",
+      "proof_status": "approved",
+      "subtotal": 160,
+      "discount_amount": 26.1,
+      "tax_amount": 26.78,
+      "shipping_amount": 0,
+      "total": 160.68,
+      "currency": "INR",
+      "shipping_address": {
+        "full_name": "Test Runner",
+        "line1": "10 Track Rd",
+        "city": "Mumbai",
+        "postcode": "400001",
+        "country": "India"
+      },
+      "xero_invoice_payload": {
+        "Type": "ACCREC",
+        "Contact": {
+          "Name": "Test Runner",
+          "EmailAddress": "customer@digitalheroes.co.in"
+        },
+        "Date": "2026-11-29",
+        "Reference": "DH-2026-1006",
+        "Status": "AUTHORISED",
+        "CurrencyCode": "INR",
+        "LineItems": [
+          {
+            "Description": "Tyvek Marathon Race Bibs (210x148mm)",
+            "Quantity": 100,
+            "UnitAmount": 1.339,
+            "AccountCode": "200",
+            "TaxType": "OUTPUT2"
+          }
+        ]
+      },
+      "is_archived": true,
+      "items": [
+        {
+          "id": "oi-5a20d8de",
+          "order_id": "ord-382db8e9-34b9-42fb-8b4b-63ae62c95c6b",
+          "product_id": "prod-tyvek-bibs",
+          "product_name": "Tyvek Marathon Race Bibs",
+          "product_category": "Race & Event Numbers",
+          "design_id": "dsn-0b5f3f11-f7c9-4c31-af0e-3debe43802e7",
+          "artwork_file_id": null,
+          "configuration": {
+            "width_mm": 210,
+            "height_mm": 148,
+            "orientation": "landscape",
+            "selected_option_ids": [
+              "opt-9",
+              "opt-11"
+            ]
+          },
+          "design_snapshot": {
+            "background_color": "#F5F4F0",
+            "canvas_json": {
+              "width": 672,
+              "height": 474,
+              "objects": []
+            }
+          },
+          "quantity": 100,
+          "unit_price": 1.339,
+          "subtotal": 160,
+          "discount_amount": 26.1,
+          "tax_amount": 26.78,
+          "total": 160.68
+        }
+      ],
+      "created_at": "2026-11-29T08:13:42.814Z",
+      "updated_at": "2026-11-29T08:13:44.150Z"
+    },
+    {
+      "id": "ord-bd3e4d64-6811-4d3d-b551-856a740a8caa",
+      "order_number": "DH-2026-1005",
+      "customer_id": "user-customer-1",
+      "customer_email": "customer@digitalheroes.co.in",
+      "customer_name": "Maya Lin",
+      "status": "ORDER",
+      "payment_status": "paid",
+      "proof_status": "approved",
+      "subtotal": 160,
+      "discount_amount": 26.1,
+      "tax_amount": 26.78,
+      "shipping_amount": 0,
+      "total": 160.68,
+      "currency": "INR",
+      "shipping_address": {
+        "full_name": "Test Runner",
+        "line1": "10 Track Rd",
+        "city": "Mumbai",
+        "postcode": "400001",
+        "country": "India"
+      },
+      "xero_invoice_payload": {
+        "Type": "ACCREC",
+        "Contact": {
+          "Name": "Test Runner",
+          "EmailAddress": "customer@digitalheroes.co.in"
+        },
+        "Date": "2026-11-29",
+        "Reference": "DH-2026-1004",
+        "Status": "AUTHORISED",
+        "CurrencyCode": "INR",
+        "LineItems": [
+          {
+            "Description": "Tyvek Marathon Race Bibs (210x148mm)",
+            "Quantity": 100,
+            "UnitAmount": 1.339,
+            "AccountCode": "200",
+            "TaxType": "OUTPUT2"
+          }
+        ]
+      },
+      "is_archived": false,
+      "items": [
+        {
+          "id": "oi-15e438d1",
+          "order_id": "ord-bd3e4d64-6811-4d3d-b551-856a740a8caa",
+          "product_id": "prod-tyvek-bibs",
+          "product_name": "Tyvek Marathon Race Bibs",
+          "product_category": "Race & Event Numbers",
+          "design_id": "dsn-96d3f08a-5bd8-4a0c-b12f-fb949683ec59",
+          "artwork_file_id": null,
+          "configuration": {
+            "width_mm": 210,
+            "height_mm": 148,
+            "orientation": "landscape",
+            "selected_option_ids": [
+              "opt-9",
+              "opt-11"
+            ]
+          },
+          "design_snapshot": {
+            "background_color": "#F5F4F0",
+            "canvas_json": {
+              "width": 672,
+              "height": 474,
+              "objects": []
+            }
+          },
+          "quantity": 100,
+          "unit_price": 1.339,
+          "subtotal": 160,
+          "discount_amount": 26.1,
+          "tax_amount": 26.78,
+          "total": 160.68
+        }
+      ],
+      "created_at": "2026-11-29T07:15:21.070Z",
+      "updated_at": "2026-11-29T07:15:21.070Z"
+    },
+    {
+      "id": "ord-ebc2ef5d-57aa-4124-b4f8-1ac7d02d7317",
+      "order_number": "DH-2026-1004",
+      "customer_id": "user-customer-1",
+      "customer_email": "customer@digitalheroes.co.in",
+      "customer_name": "Maya Lin",
+      "status": "PRODUCTION",
+      "payment_status": "paid",
+      "proof_status": "approved",
+      "subtotal": 160,
+      "discount_amount": 26.1,
+      "tax_amount": 26.78,
+      "shipping_amount": 0,
+      "total": 160.68,
+      "currency": "INR",
+      "shipping_address": {
+        "full_name": "Test Runner",
+        "line1": "10 Track Rd",
+        "city": "Mumbai",
+        "postcode": "400001",
+        "country": "India"
+      },
+      "xero_invoice_payload": {
+        "Type": "ACCREC",
+        "Contact": {
+          "Name": "Test Runner",
+          "EmailAddress": "customer@digitalheroes.co.in"
+        },
+        "Date": "2026-11-29",
+        "Reference": "DH-2026-1004",
+        "Status": "AUTHORISED",
+        "CurrencyCode": "INR",
+        "LineItems": [
+          {
+            "Description": "Tyvek Marathon Race Bibs (210x148mm)",
+            "Quantity": 100,
+            "UnitAmount": 1.339,
+            "AccountCode": "200",
+            "TaxType": "OUTPUT2"
+          }
+        ]
+      },
+      "is_archived": true,
+      "items": [
+        {
+          "id": "oi-438dfdf7",
+          "order_id": "ord-ebc2ef5d-57aa-4124-b4f8-1ac7d02d7317",
+          "product_id": "prod-tyvek-bibs",
+          "product_name": "Tyvek Marathon Race Bibs",
+          "product_category": "Race & Event Numbers",
+          "design_id": "dsn-96d3f08a-5bd8-4a0c-b12f-fb949683ec59",
+          "artwork_file_id": null,
+          "configuration": {
+            "width_mm": 210,
+            "height_mm": 148,
+            "orientation": "landscape",
+            "selected_option_ids": [
+              "opt-9",
+              "opt-11"
+            ]
+          },
+          "design_snapshot": {
+            "background_color": "#F5F4F0",
+            "canvas_json": {
+              "width": 672,
+              "height": 474,
+              "objects": []
+            }
+          },
+          "quantity": 100,
+          "unit_price": 1.339,
+          "subtotal": 160,
+          "discount_amount": 26.1,
+          "tax_amount": 26.78,
+          "total": 160.68
+        }
+      ],
+      "created_at": "2026-11-29T07:15:20.079Z",
+      "updated_at": "2026-11-29T07:15:21.614Z"
+    },
     {
       "id": "ord-961780c4-96cf-4567-b696-13aee5c08ae6",
       "order_number": "DH-2026-1003",
@@ -1096,6 +1481,112 @@
   ],
   "proofs": [
     {
+      "id": "proof-cc244552",
+      "order_id": "ord-382db8e9-34b9-42fb-8b4b-63ae62c95c6b",
+      "order_item_id": "oi-5a20d8de",
+      "current_version": 2,
+      "status": "approved",
+      "versions": [
+        {
+          "id": "pv-5f0d3591",
+          "proof_id": "proof-cc244552",
+          "version_number": 1,
+          "version_label": "v1",
+          "preview_url": "/api/proofs/proof-cc244552/preview/v1",
+          "notes": "Automated pre-press proof generated at checkout. Please review trim & bleed.",
+          "created_by": "system",
+          "created_at": "2026-11-29T08:13:42.814Z"
+        },
+        {
+          "id": "pv-72a6bc7f",
+          "proof_id": "proof-cc244552",
+          "version_number": 2,
+          "version_label": "v2",
+          "preview_url": "/api/proofs/proof-cc244552/preview/v2",
+          "notes": "v2 adjusted margin",
+          "created_by": "user-admin-1",
+          "created_at": "2026-11-29T08:13:42.929Z"
+        }
+      ],
+      "approvals": [
+        {
+          "id": "pa-01d405c0",
+          "proof_id": "proof-cc244552",
+          "proof_version_id": "pv-72a6bc7f",
+          "approved_by": "user-customer-1",
+          "approved_by_email": "customer@digitalheroes.co.in",
+          "approval_notes": "v2 looks great",
+          "approved_at": "2026-11-29T08:13:42.980Z"
+        }
+      ],
+      "revisions": [
+        {
+          "id": "rev-6dfaf5f0",
+          "proof_id": "proof-cc244552",
+          "proof_version_id": "pv-5f0d3591",
+          "requested_by": "user-customer-1",
+          "reason": "Move sponsor logo 5mm right",
+          "status": "resolved",
+          "created_at": "2026-11-29T08:13:42.893Z"
+        }
+      ],
+      "created_at": "2026-11-29T08:13:42.814Z",
+      "updated_at": "2026-11-29T08:13:42.980Z"
+    },
+    {
+      "id": "proof-cf78bc24",
+      "order_id": "ord-ebc2ef5d-57aa-4124-b4f8-1ac7d02d7317",
+      "order_item_id": "oi-438dfdf7",
+      "current_version": 2,
+      "status": "approved",
+      "versions": [
+        {
+          "id": "pv-fd1869b9",
+          "proof_id": "proof-cf78bc24",
+          "version_number": 1,
+          "version_label": "v1",
+          "preview_url": "/api/proofs/proof-cf78bc24/preview/v1",
+          "notes": "Automated pre-press proof generated at checkout. Please review trim & bleed.",
+          "created_by": "system",
+          "created_at": "2026-11-29T07:15:20.079Z"
+        },
+        {
+          "id": "pv-0d5d06bc",
+          "proof_id": "proof-cf78bc24",
+          "version_number": 2,
+          "version_label": "v2",
+          "preview_url": "/api/proofs/proof-cf78bc24/preview/v2",
+          "notes": "v2 adjusted margin",
+          "created_by": "user-admin-1",
+          "created_at": "2026-11-29T07:15:20.310Z"
+        }
+      ],
+      "approvals": [
+        {
+          "id": "pa-943067c1",
+          "proof_id": "proof-cf78bc24",
+          "proof_version_id": "pv-0d5d06bc",
+          "approved_by": "user-customer-1",
+          "approved_by_email": "customer@digitalheroes.co.in",
+          "approval_notes": "v2 looks great",
+          "approved_at": "2026-11-29T07:15:20.361Z"
+        }
+      ],
+      "revisions": [
+        {
+          "id": "rev-de26e3d6",
+          "proof_id": "proof-cf78bc24",
+          "proof_version_id": "pv-fd1869b9",
+          "requested_by": "user-customer-1",
+          "reason": "Move sponsor logo 5mm right",
+          "status": "resolved",
+          "created_at": "2026-11-29T07:15:20.274Z"
+        }
+      ],
+      "created_at": "2026-11-29T07:15:20.079Z",
+      "updated_at": "2026-11-29T07:15:20.361Z"
+    },
+    {
       "id": "proof-24808bdb",
       "order_id": "ord-961780c4-96cf-4567-b696-13aee5c08ae6",
       "order_item_id": "oi-2ad78054",
@@ -1187,6 +1678,46 @@
   ],
   "productionJobs": [
     {
+      "id": "pj-3bf42e13",
+      "order_id": "ord-146127a9-7008-4406-bb82-c59bebd312c2",
+      "pipeline_stage": "ORDER",
+      "files_unlocked": true,
+      "priority": "normal",
+      "production_notes": "One-click reorder from DH-2026-1006 (recalculated at current pricing).",
+      "created_at": "2026-11-29T08:13:43.560Z",
+      "updated_at": "2026-11-29T08:13:43.560Z"
+    },
+    {
+      "id": "pj-8127a578",
+      "order_id": "ord-382db8e9-34b9-42fb-8b4b-63ae62c95c6b",
+      "pipeline_stage": "PRODUCTION",
+      "files_unlocked": true,
+      "priority": "normal",
+      "production_notes": "Proof v2 approved by customer@digitalheroes.co.in. Print files unlocked.",
+      "created_at": "2026-11-29T08:13:42.814Z",
+      "updated_at": "2026-11-29T08:13:42.980Z"
+    },
+    {
+      "id": "pj-521ac012",
+      "order_id": "ord-bd3e4d64-6811-4d3d-b551-856a740a8caa",
+      "pipeline_stage": "ORDER",
+      "files_unlocked": true,
+      "priority": "normal",
+      "production_notes": "One-click reorder from DH-2026-1004 (recalculated at current pricing).",
+      "created_at": "2026-11-29T07:15:21.070Z",
+      "updated_at": "2026-11-29T07:15:21.070Z"
+    },
+    {
+      "id": "pj-786d4da0",
+      "order_id": "ord-ebc2ef5d-57aa-4124-b4f8-1ac7d02d7317",
+      "pipeline_stage": "PRODUCTION",
+      "files_unlocked": true,
+      "priority": "normal",
+      "production_notes": "Proof v2 approved by customer@digitalheroes.co.in. Print files unlocked.",
+      "created_at": "2026-11-29T07:15:20.079Z",
+      "updated_at": "2026-11-29T07:15:20.361Z"
+    },
+    {
       "id": "pj-4066014f",
       "order_id": "ord-961780c4-96cf-4567-b696-13aee5c08ae6",
       "pipeline_stage": "PRODUCTION",
@@ -1243,9 +1774,173 @@
       "bleed_included": true,
       "is_production_ready": true,
       "generated_at": "2026-11-27T14:39:45.064Z"
+    },
+    {
+      "id": "pf-a62809a5",
+      "order_id": "ord-ebc2ef5d-57aa-4124-b4f8-1ac7d02d7317",
+      "order_item_id": "oi-438dfdf7",
+      "file_format": "PDF",
+      "file_name": "DH-2026-1004_oi-438df_tyvek-marathon-race-bibs_PRINT_300DPI.pdf",
+      "storage_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\production\\DH-2026-1004_DH-RCE-TYV_2026-11-29_Output\\DH-2026-1004_oi-438df_tyvek-marathon-race-bibs_PRINT_300DPI.pdf",
+      "resolution_dpi": 300,
+      "bleed_included": true,
+      "is_production_ready": true,
+      "generated_at": "2026-11-29T07:15:20.361Z"
+    },
+    {
+      "id": "pf-3aea62d0",
+      "order_id": "ord-ebc2ef5d-57aa-4124-b4f8-1ac7d02d7317",
+      "order_item_id": "oi-438dfdf7",
+      "file_format": "PNG",
+      "file_name": "DH-2026-1004_oi-438df_tyvek-marathon-race-bibs_PRINT_300DPI.png",
+      "storage_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\production\\DH-2026-1004_DH-RCE-TYV_2026-11-29_Output\\DH-2026-1004_oi-438df_tyvek-marathon-race-bibs_PRINT_300DPI.png",
+      "resolution_dpi": 300,
+      "bleed_included": true,
+      "is_production_ready": true,
+      "generated_at": "2026-11-29T07:15:20.361Z"
+    },
+    {
+      "id": "pf-45cb2c41",
+      "order_id": "ord-382db8e9-34b9-42fb-8b4b-63ae62c95c6b",
+      "order_item_id": "oi-5a20d8de",
+      "file_format": "PDF",
+      "file_name": "DH-2026-1006_oi-5a20d_tyvek-marathon-race-bibs_PRINT_300DPI.pdf",
+      "storage_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\production\\DH-2026-1006_DH-RCE-TYV_2026-11-29_Output\\DH-2026-1006_oi-5a20d_tyvek-marathon-race-bibs_PRINT_300DPI.pdf",
+      "resolution_dpi": 300,
+      "bleed_included": true,
+      "is_production_ready": true,
+      "generated_at": "2026-11-29T08:13:42.980Z"
+    },
+    {
+      "id": "pf-1d8a1e23",
+      "order_id": "ord-382db8e9-34b9-42fb-8b4b-63ae62c95c6b",
+      "order_item_id": "oi-5a20d8de",
+      "file_format": "PNG",
+      "file_name": "DH-2026-1006_oi-5a20d_tyvek-marathon-race-bibs_PRINT_300DPI.png",
+      "storage_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\production\\DH-2026-1006_DH-RCE-TYV_2026-11-29_Output\\DH-2026-1006_oi-5a20d_tyvek-marathon-race-bibs_PRINT_300DPI.png",
+      "resolution_dpi": 300,
+      "bleed_included": true,
+      "is_production_ready": true,
+      "generated_at": "2026-11-29T08:13:42.980Z"
     }
   ],
   "csvMergeJobs": [
+    {
+      "id": "csv-4c28252d",
+      "customer_id": "user-customer-1",
+      "product_id": "prod-tyvek-bibs",
+      "source_csv_name": "test_bibs.csv",
+      "column_mapping": {
+        "number": "number",
+        "name": "name",
+        "category": "category"
+      },
+      "total_rows": 3,
+      "processed_rows": 2,
+      "failed_rows": 1,
+      "status": "completed",
+      "zip_storage_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\csv-merge\\csv-4c28252d\\csv-4c28252d_merged_artwork.zip",
+      "results": [
+        {
+          "id": "cmr-csv-4c28252d-1",
+          "job_id": "csv-4c28252d",
+          "row_index": 1,
+          "row_data": {
+            "number": "101",
+            "name": "John",
+            "category": "Senior"
+          },
+          "status": "success",
+          "output_pdf_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\csv-merge\\csv-4c28252d\\row_0001_101.pdf",
+          "output_png_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\csv-merge\\csv-4c28252d\\row_0001_101.png"
+        },
+        {
+          "id": "cmr-csv-4c28252d-2",
+          "job_id": "csv-4c28252d",
+          "row_index": 2,
+          "row_data": {
+            "number": "101",
+            "name": "Duplicate",
+            "category": "Senior"
+          },
+          "status": "failed",
+          "error_message": "Duplicate record \"101\" detected on row 2"
+        },
+        {
+          "id": "cmr-csv-4c28252d-3",
+          "job_id": "csv-4c28252d",
+          "row_index": 3,
+          "row_data": {
+            "number": "102",
+            "name": "David",
+            "category": "Junior"
+          },
+          "status": "success",
+          "output_pdf_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\csv-merge\\csv-4c28252d\\row_0003_102.pdf",
+          "output_png_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\csv-merge\\csv-4c28252d\\row_0003_102.png"
+        }
+      ],
+      "created_at": "2026-11-29T08:13:44.119Z",
+      "completed_at": "2026-11-29T08:13:44.119Z"
+    },
+    {
+      "id": "csv-d1cbaaaf",
+      "customer_id": "user-customer-1",
+      "product_id": "prod-tyvek-bibs",
+      "source_csv_name": "test_bibs.csv",
+      "column_mapping": {
+        "number": "number",
+        "name": "name",
+        "category": "category"
+      },
+      "total_rows": 3,
+      "processed_rows": 2,
+      "failed_rows": 1,
+      "status": "completed",
+      "zip_storage_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\csv-merge\\csv-d1cbaaaf\\csv-d1cbaaaf_merged_artwork.zip",
+      "results": [
+        {
+          "id": "cmr-csv-d1cbaaaf-1",
+          "job_id": "csv-d1cbaaaf",
+          "row_index": 1,
+          "row_data": {
+            "number": "101",
+            "name": "John",
+            "category": "Senior"
+          },
+          "status": "success",
+          "output_pdf_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\csv-merge\\csv-d1cbaaaf\\row_0001_101.pdf",
+          "output_png_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\csv-merge\\csv-d1cbaaaf\\row_0001_101.png"
+        },
+        {
+          "id": "cmr-csv-d1cbaaaf-2",
+          "job_id": "csv-d1cbaaaf",
+          "row_index": 2,
+          "row_data": {
+            "number": "101",
+            "name": "Duplicate",
+            "category": "Senior"
+          },
+          "status": "failed",
+          "error_message": "Duplicate record \"101\" detected on row 2"
+        },
+        {
+          "id": "cmr-csv-d1cbaaaf-3",
+          "job_id": "csv-d1cbaaaf",
+          "row_index": 3,
+          "row_data": {
+            "number": "102",
+            "name": "David",
+            "category": "Junior"
+          },
+          "status": "success",
+          "output_pdf_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\csv-merge\\csv-d1cbaaaf\\row_0003_102.pdf",
+          "output_png_path": "C:\\Users\\bhave\\Downloads\\React\\backend\\storage\\csv-merge\\csv-d1cbaaaf\\row_0003_102.png"
+        }
+      ],
+      "created_at": "2026-11-29T07:15:21.593Z",
+      "completed_at": "2026-11-29T07:15:21.593Z"
+    },
     {
       "id": "csv-9818a01d",
       "customer_id": "user-customer-1",
@@ -1309,6 +2004,146 @@
   "notifications": [
     {
       "user_id": "user-customer-1",
+      "title": "Reorder DH-2026-1007 Confirmed",
+      "message": "Your one-click reorder from DH-2026-1006 has been placed at current pricing (Total INR 160.68).",
+      "type": "order",
+      "link": "/dashboard",
+      "id": "ntf-1795940023563-3cqut",
+      "is_read": false,
+      "created_at": "2026-11-29T08:13:43.563Z"
+    },
+    {
+      "user_id": "user-customer-1",
+      "title": "Proof v2 Approved for DH-2026-1006",
+      "message": "Proof v2 has been approved. High-resolution 300 DPI production files are now unlocked for press.",
+      "type": "proof",
+      "link": "/dashboard",
+      "id": "ntf-1795940023384-3aqqz",
+      "is_read": false,
+      "created_at": "2026-11-29T08:13:43.384Z"
+    },
+    {
+      "user_id": "user-customer-1",
+      "title": "New Proof v2 Ready for DH-2026-1006",
+      "message": "Updated proof v2 for DH-2026-1006 is ready for your review and approval.",
+      "type": "proof",
+      "link": "/dashboard",
+      "id": "ntf-1795940022930-4ikq1",
+      "is_read": false,
+      "created_at": "2026-11-29T08:13:42.930Z"
+    },
+    {
+      "user_id": "user-customer-1",
+      "title": "Revision Requested on DH-2026-1006",
+      "message": "Your revision comment on proof v1: \"Move sponsor logo 5mm right\". Our pre-press team will upload a new version shortly.",
+      "type": "proof",
+      "link": "/dashboard",
+      "id": "ntf-1795940022896-mrcgn",
+      "is_read": false,
+      "created_at": "2026-11-29T08:13:42.896Z"
+    },
+    {
+      "user_id": "user-customer-1",
+      "title": "Order DH-2026-1006 Confirmed & Paid",
+      "message": "Thank you for your order DH-2026-1006 (Total INR 160.68). Pre-press proof v1 is ready for review in your dashboard.",
+      "type": "order",
+      "link": "/dashboard",
+      "id": "ntf-1795940022827-sfgx0",
+      "is_read": false,
+      "created_at": "2026-11-29T08:13:42.827Z"
+    },
+    {
+      "user_id": "user-customer-1",
+      "title": "Order DH-2026-1006 Confirmed",
+      "message": "Your pre-press proof v1 is ready for review in your dashboard.",
+      "type": "proof",
+      "link": "/dashboard",
+      "id": "ntf-1795940022825-bhmwy",
+      "is_read": false,
+      "created_at": "2026-11-29T08:13:42.825Z"
+    },
+    {
+      "user_id": "382bc912-85bc-4404-9721-4d5da1616c72",
+      "title": "Welcome to Digital Heroes Print Studio",
+      "message": "Hi Isolation Tester, your Digital Heroes account is active and ready for custom print ordering.",
+      "type": "info",
+      "link": "/catalogue",
+      "id": "ntf-1795940022714-pcakf",
+      "is_read": false,
+      "created_at": "2026-11-29T08:13:42.714Z"
+    },
+    {
+      "user_id": "user-customer-1",
+      "title": "Reorder DH-2026-1005 Confirmed",
+      "message": "Your one-click reorder from DH-2026-1004 has been placed at current pricing (Total INR 160.68).",
+      "type": "order",
+      "link": "/dashboard",
+      "id": "ntf-1795936521073-f1xs8",
+      "is_read": false,
+      "created_at": "2026-11-29T07:15:21.073Z"
+    },
+    {
+      "user_id": "user-customer-1",
+      "title": "Proof v2 Approved for DH-2026-1004",
+      "message": "Proof v2 has been approved. High-resolution 300 DPI production files are now unlocked for press.",
+      "type": "proof",
+      "link": "/dashboard",
+      "id": "ntf-1795936520898-5h4y2",
+      "is_read": false,
+      "created_at": "2026-11-29T07:15:20.898Z"
+    },
+    {
+      "user_id": "user-customer-1",
+      "title": "New Proof v2 Ready for DH-2026-1004",
+      "message": "Updated proof v2 for DH-2026-1004 is ready for your review and approval.",
+      "type": "proof",
+      "link": "/dashboard",
+      "id": "ntf-1795936520310-604v5",
+      "is_read": false,
+      "created_at": "2026-11-29T07:15:20.310Z"
+    },
+    {
+      "user_id": "user-customer-1",
+      "title": "Revision Requested on DH-2026-1004",
+      "message": "Your revision comment on proof v1: \"Move sponsor logo 5mm right\". Our pre-press team will upload a new version shortly.",
+      "type": "proof",
+      "link": "/dashboard",
+      "id": "ntf-1795936520285-974fl",
+      "is_read": false,
+      "created_at": "2026-11-29T07:15:20.285Z"
+    },
+    {
+      "user_id": "user-customer-1",
+      "title": "Order DH-2026-1004 Confirmed & Paid",
+      "message": "Thank you for your order DH-2026-1004 (Total INR 160.68). Pre-press proof v1 is ready for review in your dashboard.",
+      "type": "order",
+      "link": "/dashboard",
+      "id": "ntf-1795936520110-z0p01",
+      "is_read": false,
+      "created_at": "2026-11-29T07:15:20.110Z"
+    },
+    {
+      "user_id": "user-customer-1",
+      "title": "Order DH-2026-1004 Confirmed",
+      "message": "Your pre-press proof v1 is ready for review in your dashboard.",
+      "type": "proof",
+      "link": "/dashboard",
+      "id": "ntf-1795936520089-k20zj",
+      "is_read": false,
+      "created_at": "2026-11-29T07:15:20.089Z"
+    },
+    {
+      "user_id": "b9e1c06f-6abd-41e6-b0f6-e55f21709276",
+      "title": "Welcome to Digital Heroes Print Studio",
+      "message": "Hi Isolation Tester, your Digital Heroes account is active and ready for custom print ordering.",
+      "type": "info",
+      "link": "/catalogue",
+      "id": "ntf-1795936519975-05l26",
+      "is_read": false,
+      "created_at": "2026-11-29T07:15:19.975Z"
+    },
+    {
+      "user_id": "user-customer-1",
       "title": "Order DH-2026-1003 Confirmed",
       "message": "Your pre-press proof v1 is ready for review in your dashboard.",
       "type": "proof",
@@ -1319,6 +2154,174 @@
     }
   ],
   "auditLogs": [
+    {
+      "actor_id": "user-admin-1",
+      "actor_email": "admin@digitalheroes.co.in",
+      "entity_type": "order",
+      "entity_id": "ord-382db8e9-34b9-42fb-8b4b-63ae62c95c6b",
+      "action": "ORDER_ARCHIVED",
+      "id": "al-1795940024150-nnlq9",
+      "created_at": "2026-11-29T08:13:44.150Z"
+    },
+    {
+      "actor_id": "user-customer-1",
+      "actor_email": "customer@digitalheroes.co.in",
+      "entity_type": "order",
+      "entity_id": "ord-146127a9-7008-4406-bb82-c59bebd312c2",
+      "action": "ONE_CLICK_REORDER",
+      "new_value": {
+        "source_order": "DH-2026-1006",
+        "new_order": "DH-2026-1007",
+        "total": 160.68
+      },
+      "id": "al-1795940023561-k9g1k",
+      "created_at": "2026-11-29T08:13:43.561Z"
+    },
+    {
+      "actor_id": "user-customer-1",
+      "actor_email": "customer@digitalheroes.co.in",
+      "entity_type": "proof",
+      "entity_id": "proof-cc244552",
+      "action": "PROOF_APPROVED",
+      "new_value": {
+        "version": "v2",
+        "order_number": "DH-2026-1006"
+      },
+      "id": "al-1795940023381-4z4cn",
+      "created_at": "2026-11-29T08:13:43.381Z"
+    },
+    {
+      "actor_id": "user-admin-1",
+      "actor_email": "admin@digitalheroes.co.in",
+      "entity_type": "proof",
+      "entity_id": "proof-cc244552",
+      "action": "PROOF_VERSION_CREATED",
+      "new_value": {
+        "version": "v2"
+      },
+      "id": "al-1795940022943-5hgt6",
+      "created_at": "2026-11-29T08:13:42.943Z"
+    },
+    {
+      "actor_id": "user-customer-1",
+      "actor_email": "customer@digitalheroes.co.in",
+      "entity_type": "proof",
+      "entity_id": "proof-cc244552",
+      "action": "PROOF_REVISION_REQUESTED",
+      "new_value": {
+        "version": "v1",
+        "reason": "Move sponsor logo 5mm right"
+      },
+      "id": "al-1795940022893-k21af",
+      "created_at": "2026-11-29T08:13:42.894Z"
+    },
+    {
+      "actor_id": "user-customer-1",
+      "actor_email": "customer@digitalheroes.co.in",
+      "entity_type": "order",
+      "entity_id": "ord-382db8e9-34b9-42fb-8b4b-63ae62c95c6b",
+      "action": "ORDER_CREATED",
+      "new_value": {
+        "order_number": "DH-2026-1006",
+        "total": 160.68,
+        "payment_status": "paid"
+      },
+      "id": "al-1795940022815-9olsv",
+      "created_at": "2026-11-29T08:13:42.815Z"
+    },
+    {
+      "actor_id": "382bc912-85bc-4404-9721-4d5da1616c72",
+      "actor_email": "isolation_1795940021145@digitalheroes.co.in",
+      "entity_type": "profile",
+      "entity_id": "382bc912-85bc-4404-9721-4d5da1616c72",
+      "action": "USER_REGISTERED",
+      "id": "al-1795940022708-jjd74",
+      "created_at": "2026-11-29T08:13:42.708Z"
+    },
+    {
+      "actor_id": "user-admin-1",
+      "actor_email": "admin@digitalheroes.co.in",
+      "entity_type": "order",
+      "entity_id": "ord-ebc2ef5d-57aa-4124-b4f8-1ac7d02d7317",
+      "action": "ORDER_ARCHIVED",
+      "id": "al-1795936521614-1yqdg",
+      "created_at": "2026-11-29T07:15:21.614Z"
+    },
+    {
+      "actor_id": "user-customer-1",
+      "actor_email": "customer@digitalheroes.co.in",
+      "entity_type": "order",
+      "entity_id": "ord-bd3e4d64-6811-4d3d-b551-856a740a8caa",
+      "action": "ONE_CLICK_REORDER",
+      "new_value": {
+        "source_order": "DH-2026-1004",
+        "new_order": "DH-2026-1005",
+        "total": 160.68
+      },
+      "id": "al-1795936521070-5vn9p",
+      "created_at": "2026-11-29T07:15:21.070Z"
+    },
+    {
+      "actor_id": "user-customer-1",
+      "actor_email": "customer@digitalheroes.co.in",
+      "entity_type": "proof",
+      "entity_id": "proof-cf78bc24",
+      "action": "PROOF_APPROVED",
+      "new_value": {
+        "version": "v2",
+        "order_number": "DH-2026-1004"
+      },
+      "id": "al-1795936520897-msfws",
+      "created_at": "2026-11-29T07:15:20.897Z"
+    },
+    {
+      "actor_id": "user-admin-1",
+      "actor_email": "admin@digitalheroes.co.in",
+      "entity_type": "proof",
+      "entity_id": "proof-cf78bc24",
+      "action": "PROOF_VERSION_CREATED",
+      "new_value": {
+        "version": "v2"
+      },
+      "id": "al-1795936520325-2t1y0",
+      "created_at": "2026-11-29T07:15:20.325Z"
+    },
+    {
+      "actor_id": "user-customer-1",
+      "actor_email": "customer@digitalheroes.co.in",
+      "entity_type": "proof",
+      "entity_id": "proof-cf78bc24",
+      "action": "PROOF_REVISION_REQUESTED",
+      "new_value": {
+        "version": "v1",
+        "reason": "Move sponsor logo 5mm right"
+      },
+      "id": "al-1795936520274-9grtr",
+      "created_at": "2026-11-29T07:15:20.274Z"
+    },
+    {
+      "actor_id": "user-customer-1",
+      "actor_email": "customer@digitalheroes.co.in",
+      "entity_type": "order",
+      "entity_id": "ord-ebc2ef5d-57aa-4124-b4f8-1ac7d02d7317",
+      "action": "ORDER_CREATED",
+      "new_value": {
+        "order_number": "DH-2026-1004",
+        "total": 160.68,
+        "payment_status": "paid"
+      },
+      "id": "al-1795936520080-82q9d",
+      "created_at": "2026-11-29T07:15:20.080Z"
+    },
+    {
+      "actor_id": "b9e1c06f-6abd-41e6-b0f6-e55f21709276",
+      "actor_email": "isolation_1795936517400@digitalheroes.co.in",
+      "entity_type": "profile",
+      "entity_id": "b9e1c06f-6abd-41e6-b0f6-e55f21709276",
+      "action": "USER_REGISTERED",
+      "id": "al-1795936519970-8aiz2",
+      "created_at": "2026-11-29T07:15:19.970Z"
+    },
     {
       "actor_id": "user-customer-1",
       "actor_email": "customer@digitalheroes.co.in",

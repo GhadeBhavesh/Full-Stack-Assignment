@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { store } from '../db/store.js';
 import { hashPassword } from '../db/seedData.js';
 import { requireAuth, signLocalToken } from '../middleware/auth.js';
+import { sendNotificationEmail } from '../services/emailService.js';
 
 const router = Router();
 
@@ -61,6 +62,7 @@ router.post('/register', async (req, res) => {
     role_name: 'customer' as const,
     password_hash: hashPassword(password),
     shipping_address: {},
+    billing_address: {},
     is_active: true,
     created_at: now,
     updated_at: now,
@@ -73,6 +75,15 @@ router.post('/register', async (req, res) => {
     entity_type: 'profile',
     entity_id: profile.id,
     action: 'USER_REGISTERED',
+  });
+
+  void sendNotificationEmail({
+    to: profile.email,
+    userId: profile.id,
+    event: 'ACCOUNT_REGISTERED',
+    subject: 'Welcome to Digital Heroes Print Studio',
+    body: `Hi ${profile.full_name}, your Digital Heroes account is active and ready for custom print ordering.`,
+    link: '/catalogue',
   });
 
   const token = signLocalToken({
@@ -134,17 +145,19 @@ router.put('/me', requireAuth, (req, res) => {
     return;
   }
 
-  const { full_name, company_name, phone, shipping_address } = req.body as {
+  const { full_name, company_name, phone, shipping_address, billing_address } = req.body as {
     full_name?: string;
     company_name?: string;
     phone?: string;
     shipping_address?: Record<string, string>;
+    billing_address?: Record<string, string>;
   };
 
   if (full_name) profile.full_name = full_name;
   if (company_name !== undefined) profile.company_name = company_name;
   if (phone !== undefined) profile.phone = phone;
   if (shipping_address) profile.shipping_address = shipping_address;
+  if (billing_address) profile.billing_address = billing_address;
   profile.updated_at = new Date().toISOString();
 
   store.commit();

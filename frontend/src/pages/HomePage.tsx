@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+﻿import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -224,7 +224,7 @@ export function HomePage() {
                   <div>
                     <span className="text-xs text-[#5C626B]">From </span>
                     <span className="font-mono text-base font-bold text-[#181A1D]">
-                      £{(product.starting_unit_price ?? 0.45).toFixed(2)}
+                      ₹{(product.starting_unit_price ?? 0.45).toFixed(2)}
                     </span>
                     <span className="text-xs text-[#5C626B]"> /unit</span>
                   </div>

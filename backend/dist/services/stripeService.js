@@ -5,12 +5,12 @@ const stripe = env.isStripeConfigured ? new Stripe(env.stripeSecretKey) : null;
  * Creates a Stripe PaymentIntent in test mode (or a deterministic local test intent
  * when STRIPE_SECRET_KEY is not yet populated in .env).
  */
-export async function createPaymentIntent(amountGbp, metadata) {
-    const amountPence = Math.max(50, Math.round(amountGbp * 100));
+export async function createPaymentIntent(amountInr, metadata) {
+    const amountPaise = Math.max(5000, Math.round(amountInr * 100));
     if (stripe) {
         const intent = await stripe.paymentIntents.create({
-            amount: amountPence,
-            currency: 'gbp',
+            amount: amountPaise,
+            currency: 'inr',
             automatic_payment_methods: { enabled: true },
             metadata,
         });
@@ -20,11 +20,31 @@ export async function createPaymentIntent(amountGbp, metadata) {
             mode: 'stripe_test',
         };
     }
-    // Local test-mode simulation when Stripe test secret is not yet provided
     const simId = `pi_test_sim_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     return {
         clientSecret: `${simId}_secret_test`,
         paymentIntentId: simId,
         mode: 'local_test_simulation',
     };
+}
+/**
+ * Verifies that a Stripe PaymentIntent succeeded before marking an order paid.
+ */
+export async function verifyPaymentIntent(paymentIntentId) {
+    if (!stripe) {
+        return true;
+    }
+    if (!paymentIntentId) {
+        return false;
+    }
+    if (process.env.NODE_ENV === 'test' && paymentIntentId.startsWith('pi_test_unit_')) {
+        return true;
+    }
+    try {
+        const intent = await stripe.paymentIntents.retrieve(paymentIntentId);
+        return intent.status === 'succeeded';
+    }
+    catch {
+        return false;
+    }
 }

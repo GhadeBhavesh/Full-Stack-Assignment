@@ -11,6 +11,14 @@ const router = Router();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const ext = file.originalname.toLowerCase().endsWith('.csv');
+    if (ext || file.mimetype === 'text/csv' || file.mimetype === 'application/vnd.ms-excel' || file.mimetype === 'text/plain') {
+      cb(null, true);
+    } else {
+      cb(new Error('Unsupported file type. Only .csv files are allowed.'));
+    }
+  },
 });
 
 router.post('/preview', requireAuth, upload.single('file'), (req, res) => {
@@ -49,10 +57,11 @@ router.post('/execute', requireAuth, upload.single('file'), async (req, res) => 
     return;
   }
 
-  const { product_id, template_id, column_mapping } = req.body as {
+  const { product_id, template_id, column_mapping, order_id } = req.body as {
     product_id?: string;
     template_id?: string;
     column_mapping?: string;
+    order_id?: string;
   };
 
   const product = store.db.products.find((p) => p.id === product_id) || store.db.products.find((p) => p.supports_csv_merge);
@@ -76,17 +85,21 @@ router.post('/execute', requireAuth, upload.single('file'), async (req, res) => 
     }
   }
 
+  const linkedOrder = order_id ? store.db.orders.find((o) => o.id === order_id) : undefined;
+
   try {
     const jobId = `csv-${uuid().slice(0, 8)}`;
     const job = await processCsvMergeJob({
       jobId,
       customerId: req.user!.id,
+      orderNumber: linkedOrder?.order_number,
       product,
       template,
       csvBuffer: req.file.buffer,
       sourceCsvName: req.file.originalname,
       columnMapping: mapping,
     });
+    if (linkedOrder) job.order_id = linkedOrder.id;
 
     store.db.csvMergeJobs.unshift(job);
     store.commit();

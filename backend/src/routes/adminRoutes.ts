@@ -4,7 +4,8 @@ import { v4 as uuid } from 'uuid';
 import { store } from '../db/store.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { generateOrderItemPrintFiles } from '../services/printFileGenerator.js';
-import { PipelineStage } from '../types/index.js';
+import { sendNotificationEmail } from '../services/emailService.js';
+import { PipelineStage, UserRole } from '../types/index.js';
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -51,6 +52,15 @@ router.get('/reports', (_req, res) => {
     };
   });
 
+  const monthlyMap = new Map<string, { month: string; orders: number; revenue: number }>();
+  for (const o of orders) {
+    const month = o.created_at.slice(0, 7);
+    const cur = monthlyMap.get(month) || { month, orders: 0, revenue: 0 };
+    cur.orders += 1;
+    cur.revenue = Math.round((cur.revenue + o.total) * 100) / 100;
+    monthlyMap.set(month, cur);
+  }
+
   res.json({
     summary: {
       total_orders: totalOrders,
@@ -61,15 +71,20 @@ router.get('/reports', (_req, res) => {
     },
     status_breakdown: statusBreakdown,
     category_performance: categoryPerformance,
+    monthly_stats: Array.from(monthlyMap.values()).sort((a, b) => a.month.localeCompare(b.month)),
     recent_orders: orders.slice(0, 8),
   });
 });
 
 router.get('/orders', (req, res) => {
-  const { search, status, archived } = req.query as {
+  const { search, status, archived, division, proof_status, date_from, date_to } = req.query as {
     search?: string;
     status?: string;
     archived?: string;
+    division?: string;
+    proof_status?: string;
+    date_from?: string;
+    date_to?: string;
   };
 
   let orders = [...store.db.orders];
@@ -84,13 +99,31 @@ router.get('/orders', (req, res) => {
     orders = orders.filter((o) => o.status === status);
   }
 
+  if (proof_status && proof_status !== 'ALL') {
+    orders = orders.filter((o) => o.proof_status === proof_status);
+  }
+
+  if (division && division !== 'ALL') {
+    orders = orders.filter((o) =>
+      (o.items || []).some((i) => i.product_category === division)
+    );
+  }
+
+  if (date_from) {
+    orders = orders.filter((o) => o.created_at.slice(0, 10) >= date_from);
+  }
+  if (date_to) {
+    orders = orders.filter((o) => o.created_at.slice(0, 10) <= date_to);
+  }
+
   if (search && search.trim()) {
     const q = search.toLowerCase().trim();
     orders = orders.filter(
       (o) =>
         o.order_number.toLowerCase().includes(q) ||
         (o.customer_email || '').toLowerCase().includes(q) ||
-        (o.customer_name || '').toLowerCase().includes(q)
+        (o.customer_name || '').toLowerCase().includes(q) ||
+        (o.items || []).some((i) => i.product_name.toLowerCase().includes(q))
     );
   }
 
@@ -158,15 +191,48 @@ router.patch('/orders/:id/stage', (req, res) => {
     new_value: { stage, notes },
   });
 
-  store.notify({
-    user_id: order.customer_id,
-    title: `Order ${order.order_number} Update`,
-    message: `Your order has moved to ${stage}.`,
-    type: 'order',
-    link: '/dashboard',
-  });
+  if (stage === 'PRODUCTION' || stage === 'COMPLETED') {
+    void sendNotificationEmail({
+      to: order.customer_email || '',
+      userId: order.customer_id,
+      event: stage === 'PRODUCTION' ? 'PRODUCTION_STARTED' : 'ORDER_COMPLETED',
+      subject: `Order ${order.order_number} is now ${stage}`,
+      body:
+        stage === 'PRODUCTION'
+          ? `Your order ${order.order_number} has entered active press production.`
+          : `Your order ${order.order_number} has been completed and is ready for dispatch.`,
+      link: '/dashboard',
+    });
+  } else {
+    store.notify({
+      user_id: order.customer_id,
+      title: `Order ${order.order_number} Update`,
+      message: `Your order has moved to ${stage}.`,
+      type: 'order',
+      link: '/dashboard',
+    });
+  }
 
   res.json({ order, production_job: job });
+});
+
+router.patch('/orders/:id/archive', (req, res) => {
+  const order = store.db.orders.find((o) => o.id === req.params.id);
+  if (!order) {
+    res.status(404).json({ error: 'Order not found' });
+    return;
+  }
+  const { archived } = req.body as { archived?: boolean };
+  order.is_archived = archived ?? true;
+  order.updated_at = new Date().toISOString();
+  store.logAudit({
+    actor_id: req.user!.id,
+    actor_email: req.user!.email,
+    entity_type: 'order',
+    entity_id: order.id,
+    action: order.is_archived ? 'ORDER_ARCHIVED' : 'ORDER_UNARCHIVED',
+  });
+  res.json({ order });
 });
 
 router.post('/orders/:id/generate-files', async (req, res) => {
@@ -237,9 +303,49 @@ router.get('/production-files/:fileId/download', (req, res) => {
   res.download(file.storage_path, file.file_name);
 });
 
-router.get('/users', (_req, res) => {
-  const users = store.db.profiles.map(({ password_hash: _ph, ...u }) => u);
+router.get('/users', (req, res) => {
+  const search = ((req.query.search as string) || '').toLowerCase().trim();
+  let users = store.db.profiles.map(({ password_hash: _ph, ...u }) => {
+    const userOrders = store.db.orders.filter((o) => o.customer_id === u.id);
+    return {
+      ...u,
+      order_count: userOrders.length,
+      total_spent: Math.round(userOrders.reduce((s, o) => s + o.total, 0) * 100) / 100,
+    };
+  });
+  if (search) {
+    users = users.filter(
+      (u) =>
+        u.full_name.toLowerCase().includes(search) ||
+        u.email.toLowerCase().includes(search) ||
+        (u.company_name || '').toLowerCase().includes(search)
+    );
+  }
   res.json({ users });
+});
+
+router.patch('/users/:id', (req, res) => {
+  const user = store.db.profiles.find((p) => p.id === req.params.id);
+  if (!user) {
+    res.status(404).json({ error: 'User not found' });
+    return;
+  }
+  const { is_active, role_name } = req.body as { is_active?: boolean; role_name?: UserRole };
+  if (typeof is_active === 'boolean') user.is_active = is_active;
+  if (role_name && ['customer', 'admin', 'production_staff'].includes(role_name)) {
+    user.role_name = role_name;
+  }
+  user.updated_at = new Date().toISOString();
+  store.logAudit({
+    actor_id: req.user!.id,
+    actor_email: req.user!.email,
+    entity_type: 'profile',
+    entity_id: user.id,
+    action: 'USER_UPDATED_BY_ADMIN',
+    new_value: { is_active: user.is_active, role_name: user.role_name },
+  });
+  const { password_hash: _ph, ...safeUser } = user;
+  res.json({ user: safeUser });
 });
 
 router.get('/pricing-rules', (_req, res) => {
@@ -254,10 +360,38 @@ router.put('/pricing-rules/:id', (req, res) => {
   }
 
   const { base_setup_fee, base_rate_per_sqcm, min_unit_price, tax_rate, volume_tiers } = req.body as Partial<typeof rule>;
-  if (base_setup_fee !== undefined) rule.base_setup_fee = Number(base_setup_fee);
-  if (base_rate_per_sqcm !== undefined) rule.base_rate_per_sqcm = Number(base_rate_per_sqcm);
-  if (min_unit_price !== undefined) rule.min_unit_price = Number(min_unit_price);
-  if (tax_rate !== undefined) rule.tax_rate = Number(tax_rate);
+  if (base_setup_fee !== undefined) {
+    const v = Number(base_setup_fee);
+    if (Number.isNaN(v) || v < 0) {
+      res.status(400).json({ error: 'Setup fee must be 0 or greater' });
+      return;
+    }
+    rule.base_setup_fee = v;
+  }
+  if (base_rate_per_sqcm !== undefined) {
+    const v = Number(base_rate_per_sqcm);
+    if (Number.isNaN(v) || v <= 0) {
+      res.status(400).json({ error: 'Rate per sqcm must be greater than 0' });
+      return;
+    }
+    rule.base_rate_per_sqcm = v;
+  }
+  if (min_unit_price !== undefined) {
+    const v = Number(min_unit_price);
+    if (Number.isNaN(v) || v <= 0) {
+      res.status(400).json({ error: 'Minimum unit price must be greater than 0' });
+      return;
+    }
+    rule.min_unit_price = v;
+  }
+  if (tax_rate !== undefined) {
+    const v = Number(tax_rate);
+    if (Number.isNaN(v) || v < 0 || v > 1) {
+      res.status(400).json({ error: 'Tax rate must be between 0 and 1 (e.g. 0.20)' });
+      return;
+    }
+    rule.tax_rate = v;
+  }
   if (Array.isArray(volume_tiers)) rule.volume_tiers = volume_tiers;
 
   store.logAudit({

@@ -1,10 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { loadStripe } from '@stripe/stripe-js';
+import { CardElement, Elements, useElements, useStripe } from '@stripe/react-stripe-js';
 import { ArrowRight, CheckCircle2, CreditCard, Lock, ShoppingBag, Trash2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import { api } from '../services/api';
 import { Order } from '../types';
+
+const publishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '';
+const stripePromise =
+  publishableKey && publishableKey.startsWith('pk_') ? loadStripe(publishableKey) : null;
 
 export function CartPage() {
   const { items, subtotal, discountTotal, taxTotal, grandTotal, updateQuantity, removeItem } = useCart();
@@ -81,10 +87,10 @@ export function CartPage() {
                   </div>
                   <div className="min-w-[85px] text-right">
                     <div className="font-mono text-base font-bold text-[#181A1D]">
-                      £{item.quote.total.toFixed(2)}
+                      ₹{item.quote.total.toFixed(2)}
                     </div>
                     <div className="font-mono text-[11px] text-[#5C626B]">
-                      £{item.quote.unit_price.toFixed(2)}/ea
+                      ₹{item.quote.unit_price.toFixed(2)}/ea
                     </div>
                   </div>
                   <button
@@ -104,23 +110,23 @@ export function CartPage() {
             <div className="mt-4 space-y-2 border-b border-[#181A1D]/10 pb-4 font-mono text-xs">
               <div className="flex justify-between">
                 <span className="text-[#5C626B]">Subtotal</span>
-                <span>£{subtotal.toFixed(2)}</span>
+                <span>₹{subtotal.toFixed(2)}</span>
               </div>
               {discountTotal > 0 && (
                 <div className="flex justify-between text-[#1E3A2F]">
                   <span>Volume Savings</span>
-                  <span>-£{discountTotal.toFixed(2)}</span>
+                  <span>-₹{discountTotal.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between">
-                <span className="text-[#5C626B]">VAT (20%)</span>
-                <span>£{taxTotal.toFixed(2)}</span>
+                <span className="text-[#5C626B]">Tax (20%)</span>
+                <span>₹{taxTotal.toFixed(2)}</span>
               </div>
             </div>
             <div className="mt-4 flex items-baseline justify-between">
               <span className="font-display text-base font-bold">Total</span>
               <span className="font-mono text-2xl font-bold text-[#181A1D]">
-                £{grandTotal.toFixed(2)}
+                ₹{grandTotal.toFixed(2)}
               </span>
             </div>
             <Link
@@ -136,16 +142,18 @@ export function CartPage() {
   );
 }
 
-export function CheckoutPage() {
+function CheckoutForm({ hasStripe }: { hasStripe: boolean }) {
   const { user } = useAuth();
-  const { items, grandTotal, clearCart } = useCart();
+  const { items, subtotal, discountTotal, taxTotal, grandTotal, clearCart } = useCart();
   const navigate = useNavigate();
+  const stripe = hasStripe ? useStripe() : null;
+  const elements = hasStripe ? useElements() : null;
 
   const [fullName, setFullName] = useState(user?.full_name || '');
   const [line1, setLine1] = useState(user?.shipping_address?.line1 || '');
   const [city, setCity] = useState(user?.shipping_address?.city || '');
   const [postcode, setPostcode] = useState(user?.shipping_address?.postcode || '');
-  const [country, setCountry] = useState(user?.shipping_address?.country || 'United Kingdom');
+  const [country, setCountry] = useState(user?.shipping_address?.country || 'India');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -207,13 +215,45 @@ export function CheckoutPage() {
     setError('');
     try {
       // 1. Create Stripe Test PaymentIntent on backend
-      const intent = await api.post<{ paymentIntentId: string }>('/payments/create-intent', {
+      const intent = await api.post<{
+        clientSecret: string;
+        paymentIntentId: string;
+        mode: string;
+      }>('/payments/create-intent', {
         amount: grandTotal,
       });
 
-      // 2. Submit authoritative checkout order
+      // 2. Confirm card payment via Stripe Elements when live test mode is active
+      let confirmedIntentId = intent.paymentIntentId;
+      if (intent.mode === 'stripe_test' && stripe && elements) {
+        const card = elements.getElement(CardElement);
+        if (!card) {
+          throw new Error('Card payment input is not ready.');
+        }
+        const { error: stripeErr, paymentIntent } = await stripe.confirmCardPayment(
+          intent.clientSecret,
+          {
+            payment_method: {
+              card,
+              billing_details: {
+                name: fullName,
+                email: user.email,
+              },
+            },
+          }
+        );
+        if (stripeErr) {
+          throw new Error(stripeErr.message || 'Card payment failed.');
+        }
+        if (paymentIntent?.status !== 'succeeded') {
+          throw new Error(`Payment not completed (status: ${paymentIntent?.status})`);
+        }
+        confirmedIntentId = paymentIntent.id;
+      }
+
+      // 3. Submit authoritative checkout order
       const res = await api.post<{ order: Order }>('/orders/checkout', {
-        payment_intent_id: intent.paymentIntentId,
+        payment_intent_id: confirmedIntentId,
         shipping_address: {
           full_name: fullName,
           line1,
@@ -282,7 +322,7 @@ export function CheckoutPage() {
               required
               value={postcode}
               onChange={(e) => setPostcode(e.target.value)}
-              placeholder="Postcode"
+              placeholder="Postal Code"
               className="w-full border border-[#181A1D]/20 px-3 py-2.5 text-sm outline-none focus:border-[#D95D24]"
             />
           </div>
@@ -305,15 +345,37 @@ export function CheckoutPage() {
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 font-display text-base font-bold">
                 <CreditCard className="h-4 w-4 text-[#D95D24]" />
-                Stripe Test Mode Payment
+                Stripe Card Payment (Test Mode)
               </span>
               <span className="flex items-center gap-1 font-mono text-[11px] text-[#5C626B]">
-                <Lock className="h-3 w-3" /> Server-Validated
+                <Lock className="h-3 w-3" /> PCI-Compliant
               </span>
             </div>
-            <p className="mt-1.5 text-xs text-[#5C626B]">
-              Payments are processed securely via server-side Stripe PaymentIntents in test mode.
-            </p>
+
+            {hasStripe ? (
+              <div className="mt-3 space-y-2">
+                <div className="border border-[#181A1D]/25 bg-[#F5F4F0] p-3.5">
+                  <CardElement
+                    options={{
+                      style: {
+                        base: {
+                          fontSize: '14px',
+                          color: '#181A1D',
+                          fontFamily: 'Inter, system-ui, sans-serif',
+                        },
+                      },
+                    }}
+                  />
+                </div>
+                <p className="font-mono text-[11px] text-[#5C626B]">
+                  Test Card: 4242 4242 4242 4242 · Any future expiry & 3-digit CVC
+                </p>
+              </div>
+            ) : (
+              <p className="mt-1.5 text-xs text-[#5C626B]">
+                Payments are processed securely via server-side Stripe PaymentIntents in test mode.
+              </p>
+            )}
           </div>
         </div>
 
@@ -325,14 +387,30 @@ export function CheckoutPage() {
                 <span>
                   {item.quantity}× {item.product.name}
                 </span>
-                <span className="font-mono font-semibold">£{item.quote.total.toFixed(2)}</span>
+                <span className="font-mono font-semibold">₹{item.quote.total.toFixed(2)}</span>
               </div>
             ))}
           </div>
+          <div className="mt-3 space-y-1 border-b border-[#181A1D]/10 pb-3 font-mono text-xs text-[#5C626B]">
+            <div className="flex justify-between">
+              <span>Subtotal</span>
+              <span>₹{subtotal.toFixed(2)}</span>
+            </div>
+            {discountTotal > 0 && (
+              <div className="flex justify-between text-[#1E3A2F]">
+                <span>Volume Discount</span>
+                <span>-₹{discountTotal.toFixed(2)}</span>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <span>Tax (20%)</span>
+              <span>₹{taxTotal.toFixed(2)}</span>
+            </div>
+          </div>
           <div className="mt-4 flex items-baseline justify-between">
-            <span className="font-bold">Total Due (inc. VAT)</span>
+            <span className="font-bold">Total Due</span>
             <span className="font-mono text-2xl font-bold text-[#181A1D]">
-              £{grandTotal.toFixed(2)}
+              ₹{grandTotal.toFixed(2)}
             </span>
           </div>
           <button
@@ -340,10 +418,21 @@ export function CheckoutPage() {
             disabled={submitting || items.length === 0}
             className="mt-6 w-full bg-[#D95D24] py-3.5 text-sm font-semibold text-white hover:bg-[#BF4E1B] disabled:opacity-50"
           >
-            {submitting ? 'Processing Payment...' : `Pay £${grandTotal.toFixed(2)} & Place Order`}
+            {submitting ? 'Confirming Payment...' : `Pay ₹${grandTotal.toFixed(2)} & Place Order`}
           </button>
         </div>
       </form>
     </div>
   );
+}
+
+export function CheckoutPage() {
+  if (stripePromise) {
+    return (
+      <Elements stripe={stripePromise}>
+        <CheckoutForm hasStripe={true} />
+      </Elements>
+    );
+  }
+  return <CheckoutForm hasStripe={false} />;
 }

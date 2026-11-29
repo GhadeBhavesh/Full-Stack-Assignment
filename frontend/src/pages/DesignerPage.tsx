@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  Eye,
   ImagePlus,
   Layers,
   Redo2,
@@ -20,6 +21,7 @@ import {
   Trash2,
   Type,
   Undo2,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -37,7 +39,9 @@ export function DesignerPage() {
   const { addItem } = useCart();
 
   const initialProductId = searchParams.get('productId') || 'prod-tyvek-bibs';
+  const initialDesignId = searchParams.get('designId');
   const [selectedProductId, setSelectedProductId] = useState(initialProductId);
+  const [editingDesignId, setEditingDesignId] = useState<string | null>(initialDesignId);
 
   const { data: prodListData } = useQuery({
     queryKey: ['all-products-designer'],
@@ -67,24 +71,56 @@ export function DesignerPage() {
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [statusMsg, setStatusMsg] = useState('');
   const [saving, setSaving] = useState(false);
+  const [previewModalUrl, setPreviewModalUrl] = useState<string | null>(null);
 
-  // Undo/Redo JSON snapshots
   const historyRef = useRef<string[]>([]);
   const historyIdxRef = useRef<number>(-1);
   const isRestoringRef = useRef(false);
 
-  // Selected text controls
   const [fontFamily, setFontFamily] = useState('Space Grotesk');
   const [fontSize, setFontSize] = useState(28);
   const [textColor, setTextColor] = useState('#181A1D');
   const [isBold, setIsBold] = useState(false);
 
   useEffect(() => {
-    if (product && !searchParams.get('w')) {
+    if (product && !searchParams.get('w') && !initialDesignId) {
       setWidthMm(product.default_width_mm);
       setHeightMm(product.default_height_mm);
     }
   }, [product?.id]);
+
+  // Load saved design from ?designId=...
+  useEffect(() => {
+    if (!initialDesignId || !user) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get<{ design: SavedDesign }>(`/designs/${initialDesignId}`);
+        if (cancelled) return;
+        const d = res.design;
+        setEditingDesignId(d.id);
+        setSelectedProductId(d.product_id);
+        setDesignName(d.name);
+        setWidthMm(d.width_mm);
+        setHeightMm(d.height_mm);
+        setBgColor(d.background_color);
+        setTimeout(async () => {
+          const canvas = fabricRef.current;
+          if (!canvas) return;
+          isRestoringRef.current = true;
+          await canvas.loadFromJSON(d.canvas_json);
+          canvas.renderAll();
+          isRestoringRef.current = false;
+          syncLayersAndValidate(canvas);
+        }, 150);
+      } catch {
+        // Ignore if design inaccessible
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialDesignId, user?.id]);
 
   const canvasW = Math.round(widthMm * PX_PER_MM);
   const canvasH = Math.round(heightMm * PX_PER_MM);
@@ -111,7 +147,6 @@ export function DesignerPage() {
     }));
     setLayers(nextLayers);
 
-    // Print-area boundary validation: ensure all objects stay within printable safe/trim bounds
     const errs: string[] = [];
     objs.forEach((o, idx) => {
       const rect = o.getBoundingRect();
@@ -121,13 +156,12 @@ export function DesignerPage() {
         rect.left + rect.width > canvasW - safePx + 2 ||
         rect.top + rect.height > canvasH - safePx + 2
       ) {
-        errs.push(`Element "${nextLayers[idx].label}" extends outside the printable safe zone.`);
+        errs.push(`Element "${nextLayers[idx].label}" extends outside the ${product?.safe_margin_mm ?? 5}mm printable safe zone.`);
       }
     });
     setValidationErrors(errs);
   };
 
-  // Initialize Fabric.js canvas
   useEffect(() => {
     if (!canvasElRef.current) return;
 
@@ -139,22 +173,23 @@ export function DesignerPage() {
     });
     fabricRef.current = canvas;
 
-    // Seed initial centered sample text inside the printable safe zone
-    const title = new fabric.IText('DIGITAL HEROES', {
-      left: canvasW / 2,
-      top: canvasH / 2,
-      originX: 'center',
-      originY: 'center',
-      textAlign: 'center',
-      fontFamily: 'Space Grotesk',
-      fontSize: Math.min(32, Math.max(16, Math.round(canvasW * 0.06))),
-      fontWeight: 'bold',
-      fill: '#181A1D',
-    });
-    canvas.add(title);
-    canvas.setActiveObject(title);
-    pushHistory(canvas);
-    syncLayersAndValidate(canvas);
+    if (!initialDesignId) {
+      const title = new fabric.IText('DIGITAL HEROES', {
+        left: canvasW / 2,
+        top: canvasH / 2,
+        originX: 'center',
+        originY: 'center',
+        textAlign: 'center',
+        fontFamily: 'Space Grotesk',
+        fontSize: Math.min(32, Math.max(14, Math.round(canvasW * 0.055))),
+        fontWeight: 'bold',
+        fill: '#181A1D',
+      });
+      canvas.add(title);
+      canvas.setActiveObject(title);
+      pushHistory(canvas);
+      syncLayersAndValidate(canvas);
+    }
 
     const onSelect = () => {
       const active = canvas.getActiveObject() || null;
@@ -168,6 +203,29 @@ export function DesignerPage() {
       }
     };
 
+    // Real-time print-area boundary clamping during drag
+    const onMoving = (e: { target?: fabric.FabricObject }) => {
+      const obj = e.target;
+      if (!obj) return;
+      obj.setCoords();
+      const rect = obj.getBoundingRect();
+      let dx = 0;
+      let dy = 0;
+      if (rect.left < safePx) dx = safePx - rect.left;
+      else if (rect.left + rect.width > canvasW - safePx) dx = canvasW - safePx - (rect.left + rect.width);
+
+      if (rect.top < safePx) dy = safePx - rect.top;
+      else if (rect.top + rect.height > canvasH - safePx) dy = canvasH - safePx - (rect.top + rect.height);
+
+      if (dx !== 0 || dy !== 0) {
+        obj.set({
+          left: (obj.left || 0) + dx,
+          top: (obj.top || 0) + dy,
+        });
+        obj.setCoords();
+      }
+    };
+
     const onModified = () => {
       pushHistory(canvas);
       syncLayersAndValidate(canvas);
@@ -176,6 +234,7 @@ export function DesignerPage() {
     canvas.on('selection:created', onSelect);
     canvas.on('selection:updated', onSelect);
     canvas.on('selection:cleared', () => setSelectedObj(null));
+    canvas.on('object:moving', onMoving);
     canvas.on('object:modified', onModified);
     canvas.on('object:added', () => syncLayersAndValidate(canvas));
     canvas.on('object:removed', () => syncLayersAndValidate(canvas));
@@ -184,7 +243,7 @@ export function DesignerPage() {
       canvas.dispose();
       fabricRef.current = null;
     };
-  }, [canvasW, canvasH]);
+  }, [canvasW, canvasH, safePx]);
 
   useEffect(() => {
     if (fabricRef.current) {
@@ -203,7 +262,7 @@ export function DesignerPage() {
       originY: 'center',
       textAlign: 'center',
       fontFamily,
-      fontSize: 28,
+      fontSize: Math.min(28, Math.max(14, Math.round(canvasW * 0.05))),
       fill: '#181A1D',
     });
     canvas.add(text);
@@ -219,8 +278,8 @@ export function DesignerPage() {
       top: canvasH / 2,
       originX: 'center',
       originY: 'center',
-      width: 110,
-      height: 60,
+      width: Math.min(110, Math.round(canvasW * 0.3)),
+      height: Math.min(60, Math.round(canvasH * 0.25)),
       fill: '#D95D24',
     });
     canvas.add(rect);
@@ -238,9 +297,9 @@ export function DesignerPage() {
       const dataUrl = reader.result as string;
       const img = await fabric.FabricImage.fromURL(dataUrl);
       const maxW = (canvasW - safePx * 2) * 0.6;
-      if (img.width && img.width > maxW) {
-        img.scaleToWidth(maxW);
-      }
+      const maxH = (canvasH - safePx * 2) * 0.6;
+      if (img.width && img.width > maxW) img.scaleToWidth(maxW);
+      if (img.getScaledHeight() > maxH) img.scaleToHeight(maxH);
       img.set({
         left: canvasW / 2,
         top: canvasH / 2,
@@ -279,7 +338,7 @@ export function DesignerPage() {
     const obj = canvas?.getActiveObject();
     if (!canvas || !obj) return;
     const cloned = await obj.clone();
-    cloned.set({ left: (obj.left || 0) + 15, top: (obj.top || 0) + 15 });
+    cloned.set({ left: (obj.left || 0) + 12, top: (obj.top || 0) + 12 });
     canvas.add(cloned);
     canvas.setActiveObject(cloned);
     pushHistory(canvas);
@@ -317,7 +376,15 @@ export function DesignerPage() {
     a.click();
   };
 
-  const saveDesign = async (): Promise<SavedDesign | null> => {
+  const openProofPreview = () => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    canvas.discardActiveObject();
+    canvas.renderAll();
+    setPreviewModalUrl(canvas.toDataURL({ format: 'png', multiplier: 2 }));
+  };
+
+  const saveDesign = async (saveAsNew = false): Promise<SavedDesign | null> => {
     const canvas = fabricRef.current;
     if (!canvas || !product) return null;
     if (!user) {
@@ -332,8 +399,10 @@ export function DesignerPage() {
     setSaving(true);
     setStatusMsg('');
     try {
+      canvas.discardActiveObject();
+      canvas.renderAll();
       const preview_data_url = canvas.toDataURL({ format: 'png', multiplier: 1 });
-      const res = await api.post<{ design: SavedDesign }>('/designs', {
+      const payload = {
         product_id: product.id,
         name: designName,
         width_mm: widthMm,
@@ -347,8 +416,15 @@ export function DesignerPage() {
         preview_data_url,
         is_valid: true,
         validation_errors: [],
-      });
-      setStatusMsg('Design saved to your account!');
+      };
+
+      const res =
+        editingDesignId && !saveAsNew
+          ? await api.put<{ design: SavedDesign }>(`/designs/${editingDesignId}`, payload)
+          : await api.post<{ design: SavedDesign }>('/designs', payload);
+
+      setEditingDesignId(res.design.id);
+      setStatusMsg(editingDesignId && !saveAsNew ? 'Design updated!' : 'Design saved to your account!');
       void refetchDesigns();
       return res.design;
     } catch (err) {
@@ -362,7 +438,11 @@ export function DesignerPage() {
   const loadSavedDesign = async (d: SavedDesign) => {
     const canvas = fabricRef.current;
     if (!canvas) return;
+    setEditingDesignId(d.id);
+    setSelectedProductId(d.product_id);
     setDesignName(d.name);
+    setWidthMm(d.width_mm);
+    setHeightMm(d.height_mm);
     setBgColor(d.background_color);
     isRestoringRef.current = true;
     await canvas.loadFromJSON(d.canvas_json);
@@ -374,7 +454,7 @@ export function DesignerPage() {
 
   const addDesignedJobToCart = async () => {
     if (!product || validationErrors.length > 0) return;
-    const saved = await saveDesign();
+    const saved = user ? await saveDesign(false) : null;
     const quote = await api.post<PriceQuote>('/pricing/calculate', {
       product_id: product.id,
       width_mm: widthMm,
@@ -407,7 +487,10 @@ export function DesignerPage() {
         <div className="flex flex-wrap items-center gap-3">
           <select
             value={selectedProductId}
-            onChange={(e) => setSelectedProductId(e.target.value)}
+            onChange={(e) => {
+              setSelectedProductId(e.target.value);
+              setEditingDesignId(null);
+            }}
             className="border border-[#181A1D]/20 bg-[#F5F4F0] px-3 py-2 text-sm font-medium outline-none"
           >
             {products.map((p) => (
@@ -423,6 +506,34 @@ export function DesignerPage() {
             className="border border-[#181A1D]/20 px-3 py-2 text-sm outline-none focus:border-[#D95D24]"
             placeholder="Design Name"
           />
+          {product && (
+            <div className="flex items-center gap-1.5 font-mono text-xs">
+              <input
+                type="number"
+                min={product.min_width_mm}
+                max={product.max_width_mm}
+                value={widthMm}
+                onChange={(e) =>
+                  setWidthMm(Math.max(product.min_width_mm, Math.min(product.max_width_mm, Number(e.target.value) || product.min_width_mm)))
+                }
+                className="w-16 border border-[#181A1D]/20 px-2 py-1.5"
+                title="Width (mm)"
+              />
+              <span>×</span>
+              <input
+                type="number"
+                min={product.min_height_mm}
+                max={product.max_height_mm}
+                value={heightMm}
+                onChange={(e) =>
+                  setHeightMm(Math.max(product.min_height_mm, Math.min(product.max_height_mm, Number(e.target.value) || product.min_height_mm)))
+                }
+                className="w-16 border border-[#181A1D]/20 px-2 py-1.5"
+                title="Height (mm)"
+              />
+              <span className="text-[#5C626B]">mm</span>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -448,19 +559,26 @@ export function DesignerPage() {
             <ZoomIn className="h-4 w-4" />
           </button>
           <button
+            onClick={openProofPreview}
+            className="flex items-center gap-1.5 border border-[#181A1D]/20 px-3 py-2 text-xs font-semibold hover:bg-[#F5F4F0]"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            Preview
+          </button>
+          <button
             onClick={exportPreviewPng}
             className="flex items-center gap-1.5 border border-[#181A1D]/20 px-3 py-2 text-xs font-semibold hover:bg-[#F5F4F0]"
           >
             <Download className="h-3.5 w-3.5" />
-            Export PNG
+            PNG
           </button>
           <button
-            onClick={() => void saveDesign()}
+            onClick={() => void saveDesign(false)}
             disabled={saving || validationErrors.length > 0}
             className="flex items-center gap-1.5 bg-[#181A1D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#26292E] disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
-            {saving ? 'Saving...' : 'Save Design'}
+            {saving ? 'Saving...' : editingDesignId ? 'Update Design' : 'Save Design'}
           </button>
           <button
             onClick={() => void addDesignedJobToCart()}
@@ -667,7 +785,11 @@ export function DesignerPage() {
                   <button
                     key={d.id}
                     onClick={() => void loadSavedDesign(d)}
-                    className="block w-full truncate border border-[#181A1D]/15 bg-[#F5F4F0] px-2.5 py-1.5 text-left text-xs hover:border-[#181A1D]"
+                    className={`block w-full truncate border px-2.5 py-1.5 text-left text-xs ${
+                      editingDesignId === d.id
+                        ? 'border-[#D95D24] bg-[#D95D24]/10 font-semibold'
+                        : 'border-[#181A1D]/15 bg-[#F5F4F0] hover:border-[#181A1D]'
+                    }`}
                   >
                     {d.name}
                   </button>
@@ -714,11 +836,47 @@ export function DesignerPage() {
             </span>
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-2.5 w-2.5 border border-dashed border-emerald-600" />
-              Safe Printable Zone
+              Safe Printable Zone ({product?.safe_margin_mm ?? 5}mm)
             </span>
           </div>
         </div>
       </div>
+
+      {/* Real-Time Product Proof Preview Modal */}
+      {previewModalUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-2xl border border-[#181A1D] bg-white p-6">
+            <div className="flex items-center justify-between border-b border-[#181A1D]/10 pb-3">
+              <div>
+                <span className="font-mono text-xs uppercase text-[#D95D24]">Pre-Press Proof Preview</span>
+                <h3 className="font-display text-lg font-bold">
+                  {designName} ({widthMm}×{heightMm}mm)
+                </h3>
+              </div>
+              <button onClick={() => setPreviewModalUrl(null)} className="p-1.5 hover:bg-[#F5F4F0]">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="mt-4 flex justify-center bg-[#EAE8E1] p-6">
+              <img src={previewModalUrl} alt="Design Proof Preview" className="max-h-96 border border-[#181A1D] shadow-md" />
+            </div>
+            <div className="mt-4 flex justify-end gap-3">
+              <button
+                onClick={exportPreviewPng}
+                className="border border-[#181A1D]/20 px-4 py-2 text-xs font-semibold"
+              >
+                Download Preview PNG
+              </button>
+              <button
+                onClick={() => setPreviewModalUrl(null)}
+                className="bg-[#181A1D] px-5 py-2 text-xs font-semibold text-white"
+              >
+                Back to Editor
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

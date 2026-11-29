@@ -54,6 +54,15 @@ const designSchema = z.object({
   validation_errors: z.array(z.string()).default([]),
 });
 
+router.get('/templates', (req, res) => {
+  const { product_id } = req.query as { product_id?: string };
+  let templates = store.db.templates.filter((t) => t.is_active);
+  if (product_id) {
+    templates = templates.filter((t) => t.product_id === product_id);
+  }
+  res.json({ templates });
+});
+
 router.get('/designs', requireAuth, (req, res) => {
   const designs = store.db.designs.filter((d) => d.customer_id === req.user!.id);
   res.json({ designs });
@@ -100,6 +109,38 @@ router.post('/designs', requireAuth, (req, res) => {
   store.commit();
 
   res.status(201).json({ design });
+});
+
+router.put('/designs/:id', requireAuth, (req, res) => {
+  const design = store.db.designs.find((d) => d.id === req.params.id);
+  if (!design) {
+    res.status(404).json({ error: 'Design not found' });
+    return;
+  }
+  if (design.customer_id !== req.user!.id && req.user!.role_name !== 'admin') {
+    res.status(403).json({ error: 'Access denied' });
+    return;
+  }
+
+  const parsed = designSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid design payload' });
+    return;
+  }
+  if (!parsed.data.is_valid) {
+    res.status(422).json({
+      error: 'Design contains elements outside the printable safe zone and cannot be saved.',
+      validation_errors: parsed.data.validation_errors,
+    });
+    return;
+  }
+
+  Object.assign(design, {
+    ...parsed.data,
+    updated_at: new Date().toISOString(),
+  });
+  store.commit();
+  res.json({ design });
 });
 
 router.delete('/designs/:id', requireAuth, (req, res) => {
